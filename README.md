@@ -158,3 +158,7 @@ During an active Singles or Doubles match, use **↔ Replace [player]** below th
 ## V28 — Final-score shortcut
 
 On an active court, open **Enter final score**, choose the losing team and enter its score. Select **Fill final score** to fill both score boxes. For example, with a target of 15, entering 9 for the losing team fills the winner's score as 15. Close scores follow the session's win-by and cap settings. Review the result and select **Finish** to record it. The regular score boxes and point buttons remain available during play.
+
+## V28 — Live scoreboard design
+
+Active courts display a broadcast-style scoreboard above the scoring controls. The display shows each team, its current score, the session target and match time. The bright red LIVE indicator and the Next Match Queue follow the same indigo and mint design.

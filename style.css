@@ -364,3 +364,46 @@ footer{color:#9f95b1}
 .final-score label{display:grid;gap:4px;font-size:.8rem}
 .final-score input{width:6rem}
 .final-score .hint{color:inherit;margin-bottom:0}
+
+.court.scoreboard-court{
+ border:1px solid #8658ff;
+ background:#0c0b11;
+}
+.scoreboard-court .court-head{
+ margin:0 0 10px;
+ padding:9px 12px;
+ border-radius:8px;
+ background:linear-gradient(115deg,#501bd0,#25114d);
+ color:#fff;
+}
+.scoreboard{
+ overflow:hidden;
+ margin:0 0 12px;
+ border:1px solid #7644f2;
+ border-radius:10px;
+ background:radial-gradient(ellipse at 25% 78%,#2b104f,transparent 53%),radial-gradient(ellipse at 75% 78%,#0c392b,transparent 53%),#010101;
+ color:#fff;
+ text-align:center;
+}
+.scoreboard-teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:14px 6px 0}
+.scoreboard-team{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;min-width:0;gap:6px;padding:0 5px}
+.scoreboard-team + .scoreboard-team{border-left:1px solid #ffffff42}
+.scoreboard-team-label{padding:3px 12px;border-radius:4px;background:#6331fb;font-weight:800;text-transform:uppercase;font-size:.8rem}
+.scoreboard-team + .scoreboard-team .scoreboard-team-label{background:#88f9c0;color:#071d14}
+.scoreboard-names{max-width:100%;overflow-wrap:anywhere;font-size:clamp(.8rem,2vw,1.1rem)}
+.scoreboard-points{font-size:clamp(2.45rem,8vw,5.5rem);line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 20px #6331fb}
+.scoreboard-team + .scoreboard-team .scoreboard-points{text-shadow:0 0 20px #2da878}
+.scoreboard-meta{display:grid;gap:2px;padding:8px;color:#e8e0fa;font-size:.8rem}
+.scoreboard-meta time{color:#fff;font-weight:800;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.panel.next-match-queue{background:#100e19;border-color:#88f9c0a0}
+.panel.next-match-queue .queue-games{background:#143424;color:#aafbd1}
+.scoreboard-court .pill.live::before{
+ content:"";
+ display:inline-block;
+ width:.55em;
+ height:.55em;
+ margin-right:.45em;
+ border-radius:50%;
+ background:currentColor;
+ vertical-align:.08em;
+}
