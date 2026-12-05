@@ -290,7 +290,7 @@ button:disabled{opacity:.44;box-shadow:none}
 .court-fruit{background:#2c1d4e;color:var(--mint);border:1px solid #6c4bb2}
 .court .muted,.court .hint,.court .clock,.court .empty,.court.standard-court .muted,.court.standard-court .hint,.court.standard-court .clock,.court.standard-court .empty,.court.court-four .muted,.court.court-four .hint,.court.court-four .clock,.court.court-four .empty,.court.top-court .muted,.court.top-court .hint,.court.top-court .clock,.court.top-court .empty{color:#c2b8d1}
 .court .pill,.court.standard-court .pill,.court.court-four .pill,.court.top-court .pill{background:#3a255d;color:#f4eaff}
-.court .pill.live,.court.top-court .pill.live,.court.standard-court .pill.live,.court.court-four .pill.live{background:var(--mint)!important;color:#061b12!important;box-shadow:0 0 0 2px #88f9c033;font-weight:900}
+.court .pill.live,.court.top-court .pill.live,.court.standard-court .pill.live,.court.court-four .pill.live{background:#f00020!important;color:#fff!important;box-shadow:0 0 0 2px #f000204d;font-weight:900}
 /* Keep teams highly legible and distinguishable without leaving the palette. */
 .court .team,.court.standard-court .team,.court.court-four .team,.court.top-court .team{border-radius:12px}
 .court .team.team-a,.court.standard-court .team.team-a,.court.top-court .team.team-a{background:#e8ddff;border:2px solid #a58af9;border-left:8px solid var(--indigo);color:#241049}
@@ -323,3 +323,25 @@ footer{color:#9f95b1}
 
 /* V27: mid-match player replacement */
 .live-player-slots{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 3px}.live-replace{font-size:.76rem!important;padding:6px 9px!important;border:1px solid #88F9C0!important;color:#88F9C0!important;background:#18112c!important}.live-replace:hover{background:#6331FB!important;color:white!important}
+
+.court .pill.live{animation:live-blink 1.4s step-end infinite}
+.live-status-bar.has-live-match .live-pulse{
+ background:#f00020;
+ box-shadow:0 0 0 4px #f000204d;
+ animation:live-blink 1.4s step-end infinite;
+}
+@keyframes live-blink{
+ 65%{opacity:.55}
+}
+.queue-games{
+ display:inline-block;
+ padding:2px 7px;
+ border-radius:999px;
+ background:#243d59;
+ color:#f1f7ff;
+ font-size:.8rem;
+ white-space:nowrap;
+}
+@media (prefers-reduced-motion:reduce){
+ .court .pill.live,.live-status-bar.has-live-match .live-pulse{animation:none}
+}
