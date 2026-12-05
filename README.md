@@ -149,3 +149,12 @@ During an active Singles or Doubles match, use **↔ Replace [player]** below th
 - ON displays the existing ↔ Replace buttons beside live players; OFF hides and disables replacement actions.
 - No match, score, timer, timeout, rotation or history reset occurs when changing this setting.
 - The setting is saved in the session state and defaults to ON for existing sessions.
+
+## V28 — LIVE indicator and queue game counts
+
+- Active courts show a blinking red LIVE badge. Paused courts show Paused. With reduced motion enabled, LIVE stays red and steady.
+- The Next Match Queue shows each player's completed games beside their name, including each member of a queued pair. Recording a result updates the counts. Reset game stats only clears the counts.
+
+## V28 — Final-score shortcut
+
+On an active court, open **Enter final score**, choose the losing team and enter its score. Select **Fill final score** to fill both score boxes. For example, with a target of 15, entering 9 for the losing team fills the winner's score as 15. Close scores follow the session's win-by and cap settings. Review the result and select **Finish** to record it. The regular score boxes and point buttons remain available during play.
