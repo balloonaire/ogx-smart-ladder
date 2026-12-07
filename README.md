@@ -175,4 +175,4 @@ Settings → DUPR stores the club ID and organizer DUPR ID on the current device
 
 ## V28 — PDF session report
 
-Select **Export PDF** in the header and choose **Save as PDF** in your browser's print dialog. The A4 report includes current court status, all leaderboard rows, and the ten latest completed matches. Court scores and timers are captured at the moment of export.
+Select **Export PDF** in **Players → Leaderboard** and choose **Save as PDF** in your browser's print dialog. The A4 report includes current court status, all leaderboard rows, and the ten latest completed matches. Court scores and timers are captured at the moment of export.
