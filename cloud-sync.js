@@ -29,7 +29,7 @@ el('cloudConnect').addEventListener('click',connect);
 el('cloudDisconnect').addEventListener('click',disconnect);
 fields.forEach(id=>el(id).addEventListener('change',persist));
 // Capture events before the existing application handlers; viewers cannot mutate state.
-document.addEventListener('click',e=>{if(connection?.role!=='viewer')return;const target=e.target.closest('button, label.button');if(target&&!target.closest('.cloud-settings')&&!target.closest('.view-tabs')){e.preventDefault();e.stopImmediatePropagation();}},true);
+document.addEventListener('click',e=>{if(connection?.role!=='viewer')return;const target=e.target.closest('button, label.button');if(target&&target.id!=='pdfReportBtn'&&!target.closest('.cloud-settings')&&!target.closest('.view-tabs')){e.preventDefault();e.stopImmediatePropagation();}},true);
 document.addEventListener('change',e=>{if(connection?.role!=='viewer')return;if(e.target.closest('.cloud-settings'))return;e.preventDefault();e.stopImmediatePropagation();render();},true);
 document.addEventListener('submit',e=>{if(connection?.role==='viewer'){e.preventDefault();e.stopImmediatePropagation();}},true);
 })();

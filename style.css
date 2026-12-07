@@ -407,3 +407,34 @@ footer{color:#9f95b1}
  background:currentColor;
  vertical-align:.08em;
 }
+
+.recent-matches{margin-top:12px;padding:10px 12px;border:1px solid #7151ad;border-radius:8px;background:#15101f;color:#f5efff}
+.recent-matches h3{margin:0 0 6px;font-size:.9rem;color:#88f9c0}
+.recent-matches ol{margin:0;padding:0;list-style:none}
+.recent-matches li{padding:6px 0}
+.recent-matches li + li{border-top:1px solid #46345f}
+.recent-match-teams > div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:baseline;overflow-wrap:anywhere}
+.recent-match-teams strong{font-variant-numeric:tabular-nums}
+.recent-winner{color:#88f9c0}
+
+@media print{
+ @page{size:A4 portrait;margin:14mm}
+ body.printing-session-report{display:block;margin:0;background:#fff;color:#201934}
+ .printing-session-report > :not(#pdfReport){display:none!important}
+ .printing-session-report #pdfReport{display:block!important;font:10pt/1.42 system-ui,sans-serif}
+ #pdfReport .report-header{border-top:5pt solid #6331fb;border-bottom:1pt solid #b9add6;padding:12pt 0 8pt}
+ #pdfReport .report-header b{color:#5026b8;letter-spacing:.13em;font-size:9pt}
+ #pdfReport h1{margin:4pt 0;font-size:23pt;color:#241543}
+ #pdfReport p{margin:4pt 0}
+ #pdfReport .report-summary{display:flex;gap:12pt;margin:12pt 0}
+ #pdfReport .report-summary div{flex:1;border:1pt solid #cabfe2;border-radius:5pt;padding:7pt}
+ #pdfReport .report-summary strong{display:block;font-size:17pt;color:#5026b8}
+ #pdfReport h2{margin:14pt 0 4pt;font-size:13pt;break-after:avoid}
+ #pdfReport table{width:100%;min-width:0;border-collapse:collapse;table-layout:auto;background:#fff;color:#201934}
+ #pdfReport thead{display:table-header-group}
+ #pdfReport tr{break-inside:avoid}
+ #pdfReport th,#pdfReport td{padding:5pt;border-bottom:1px solid #e3deed;text-align:left;white-space:normal;overflow-wrap:anywhere}
+ #pdfReport th{color:#5026b8;border-bottom:1pt solid #9480c0;font-weight:750;position:static}
+ #pdfReport .report-number{font-weight:800;white-space:nowrap}
+ #pdfReport .report-footer{margin-top:14pt;border-top:1pt solid #b9add6;padding-top:6pt;color:#5c5270}
+}

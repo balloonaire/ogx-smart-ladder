@@ -162,3 +162,17 @@ On an active court, open **Enter final score**, choose the losing team and enter
 ## V28 — Live scoreboard design
 
 Active courts display a broadcast-style scoreboard above the scoring controls. The display shows each team, its current score, the session target and match time. The bright red LIVE indicator and the Next Match Queue follow the same indigo and mint design.
+
+## V28 — Recent court results
+
+Under each court, Recent results shows up to two completed matches for that court, newest first. Results include player names, final scores and the winning team. Quick WIN results show the winner and indicate that the win was recorded without scores.
+
+## V28 — Score corrections and DUPR settings
+
+Open Players → Match History → Edit final score to correct a recorded result. Corrections update points, wins and losses, plus the court's recent results. Completed games and existing court rotations retain their original counts and assignments. Older records can be edited when their player names still match the current player records.
+
+Settings → DUPR stores the club ID and organizer DUPR ID on the current device and links to official DUPR Club Resources. Submit or correct official DUPR results through the club account. This package does not connect to the DUPR API.
+
+## V28 — PDF session report
+
+Select **Export PDF** in the header and choose **Save as PDF** in your browser's print dialog. The A4 report includes current court status, all leaderboard rows, and the ten latest completed matches. Court scores and timers are captured at the moment of export.
