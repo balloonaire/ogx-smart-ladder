@@ -176,3 +176,15 @@ Settings → DUPR stores the club ID and organizer DUPR ID on the current device
 ## V28 — PDF session report
 
 Select **Export PDF** in **Players → Leaderboard** and choose **Save as PDF** in your browser's print dialog. The A4 report includes current court status, all leaderboard rows, and the ten latest completed matches. Court scores and timers are captured at the moment of export.
+
+## V28 — Import past games and export results graph
+
+Open **Players → Leaderboard → Import past games**. Select an Excel workbook (.xlsx/.xls) with a header row containing **Court**, **Team A**, **Team B**, and **Final score**. For example: `1 | Kevin / Alicia | Peter / Jamie | 15–9`. Format the score column as text. Use an optional **Date** column in YYYY-MM-DD format to distinguish otherwise identical results and preserve chronology. A **Winner** column identifying Team A or Team B is needed for results labeled **Win only**.
+
+For PDFs, use a text-based OGX session report. Its Recent results table contains up to ten matches. Scans, images, wrapped rows and unrelated layouts may require conversion to the Excel format first. Review the preview before importing. Undated identical results are treated as duplicates. New names enter the roster as Pending, and past game durations are not estimated. File parsing runs in the browser using libraries loaded from a CDN, so an internet connection is required.
+
+Select **Export results graph** in the same section to download a scalable SVG chart of each player's wins and losses.
+
+### Import game results from a screenshot
+
+Under **Players → Leaderboard → Import past games**, select a PNG, JPEG, WebP, or BMP image. The app displays a preview and tries to read English text in your browser. It suggests a court and final score when it finds one clear candidate. Review the image and enter or correct the teams, court, score, and optional date. Select **Add result to preview** for each completed game and **Add matches** to save the reviewed results. You can enter the information manually if recognition is unavailable. The image is used as a reference while importing. Match History stores the structured result.

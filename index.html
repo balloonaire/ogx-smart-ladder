@@ -21,6 +21,21 @@
 <div class="search-row"><label for="attendanceSearch">Search attendance names</label><input id="attendanceSearch" type="search" placeholder="Find a player…" autocomplete="off"></div>
 <div class="attendance-tools"><label class="check-all"><input id="selectAllAttendance" type="checkbox"> Select all visible eligible players</label><span id="selectedAttendanceCount">0 selected</span><select id="bulkAttendanceValue" aria-label="Set selected attendance"><option value="show">SHOW</option><option value="no-show">NO SHOW</option><option value="pending">Pending</option></select><button type="button" id="applyBulkAttendance">Apply to selected</button><button type="button" class="secondary" id="clearAttendanceSelection">Clear selection</button></div>
 <div class="table-wrap"><table><thead><tr><th>Select</th><th>Name</th><th>Gender</th><th>Attendance</th><th>Playing status</th></tr></thead><tbody id="attendanceBody"></tbody></table></div></section>
-<section class="panel" data-panel="players"><div class="section-title"><h2>Leaderboard</h2><button id="pdfReportBtn" type="button">Export PDF</button></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Wins</th><th>Losses</th><th>Playing Time</th><th>Points +/−</th></tr></thead><tbody id="leaderboard"></tbody></table></div></section>
+<section class="panel" data-panel="players"><div class="section-title"><h2>Leaderboard</h2><div class="actions leaderboard-actions"><button id="pdfReportBtn" type="button">Export PDF</button><button id="pastGamesBtn" type="button" class="secondary">Import past games</button><button id="resultsGraphBtn" type="button" class="secondary">Export results graph</button></div></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Wins</th><th>Losses</th><th>Playing Time</th><th>Points +/−</th></tr></thead><tbody id="leaderboard"></tbody></table></div></section>
 <section class="panel" data-panel="players"><h2>Match history</h2><div id="history" class="history"></div></section>
-</main><footer>OGX Trainer Club · Prototype for local testing · Data is saved locally unless shared cloud sync is connected. Export session and regular-player registry backups regularly.</footer><section id="pdfReport" hidden aria-label="Printable session report"></section><script src="app.js"></script><script src="v12-ui.js"></script><script src="cloud-sync.js"></script></body></html>
+</main><footer>OGX Trainer Club · Prototype for local testing · Data is saved locally unless shared cloud sync is connected. Export session and regular-player registry backups regularly.</footer><dialog id="pastGamesDialog"><h2>Import past games</h2><p>Use an OGX session report PDF or an Excel match table with Court, Team A, Team B and Final score columns. Separate doubles partners with a slash.</p>
+<label>PDF, Excel, or screenshot <input id="pastGamesFile" type="file" accept=".pdf,.xlsx,.xls,.png,.jpg,.jpeg,.webp,.bmp"></label>
+<section id="imageMatchEditor" hidden>
+<img id="pastGamesImage" alt="Uploaded game results screenshot">
+<p id="imageReadStatus" role="status"></p>
+<details id="imageTextPanel" hidden><summary>Text read from image</summary><pre id="imageReadText"></pre></details>
+<form id="imageMatchForm">
+<div class="settings"><label>Court <input name="court" required maxlength="30" placeholder="1"></label>
+<label>Match date <input name="date" type="date"></label>
+<label>Team A <input name="teamA" required maxlength="85" placeholder="Kevin / Alicia"></label>
+<label>Team B <input name="teamB" required maxlength="85" placeholder="Peter / Jamie"></label>
+<label>Final score (A–B) <input name="score" required maxlength="9" placeholder="15–9"></label></div>
+<button type="submit" class="secondary">Add result to preview</button>
+</form></section>
+<p id="pastGamesStatus" role="status"></p><div id="pastGamesPreview" class="table-wrap"></div>
+<div class="actions"><button id="confirmPastGames" type="button" disabled>Add matches</button><form method="dialog"><button type="submit" class="secondary">Close</button></form></div></dialog><section id="pdfReport" hidden aria-label="Printable session report"></section><script src="app.js"></script><script src="v12-ui.js"></script><script src="cloud-sync.js"></script><script src="history-tools.js"></script></body></html>
