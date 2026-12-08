@@ -495,20 +495,70 @@
   status.textContent=`${count} matches added to Match History and the leaderboard.`;
   save();render();
  });
- $('resultsGraphBtn').addEventListener('click',()=>{
-  const players=rankedPlayers();
-  if(!players.length){alert('Add players before exporting the results graph.');return;}
-  const max=players.reduce((n,p)=>Math.max(n,p.wins+p.losses),1);
-  const height=170+players.length*32;
-  const totalPlayingTime=fmtPlayed(players.reduce((sum,p)=>sum+playedTime(p),0));
-  const rows=players.map((p,i)=>{
-   const y=154+i*32,win=p.wins/max*400,loss=p.losses/max*400;
-   return `<text x="24" y="${y}">${i+1}. ${esc(p.name)}</text><rect x="375" y="${y-14}" width="${win}" height="18" fill="#6331fb"/><rect x="${375+win}" y="${y-14}" width="${loss}" height="18" fill="#22866a"/><text x="800" y="${y}">${p.wins} W / ${p.losses} L</text><text x="925" y="${y}" font-weight="bold">${fmtPlayed(playedTime(p))}</text>`;
+ const graphDialog=$('graphExportDialog'),graphLayout=$('graphLayout');
+ const graphTitles={court:'Court Report',split:'Head-to-Head',cards:'Player Cards'};
+ function graphArtwork(players,layout,offset=0,count=players.length,pageLabel=''){
+  const cards=layout==='cards',split=layout==='split';
+  const shown=players.slice(offset,offset+count);
+  const step=cards?79:53;
+  const height=235+shown.length*step;
+  const wins=p=>Math.max(0,Number(p.wins)||0);
+  const losses=p=>Math.max(0,Number(p.losses)||0);
+  const max=players.reduce((n,p)=>Math.max(n,split?Math.max(wins(p),losses(p)):wins(p)+losses(p)),1);
+  const total=fmtPlayed(players.reduce((sum,p)=>sum+playedTime(p),0));
+  const rect=(x,y,width,height,fill,rx=0)=>`<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${rx}" fill="${fill}"/>`;
+  const text=(x,y,label,size=16,fill='#201934',weight=500,anchor='start')=>`<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="${weight}" text-anchor="${anchor}">${esc(label)}</text>`;
+  const accent='#6331FB',mint='#88F9C0',ink='#201934';
+  const rows=shown.map((p,index)=>{
+   const y=200+index*step,w=wins(p),l=losses(p);
+   const name=`${offset+index+1}. ${p.name}`;
+   const label=name.length>25?name.slice(0,24)+'…':name;
+   const time=fmtPlayed(playedTime(p));
+   if(cards)return `<g><title>${esc(name)}</title>${rect(30,y,740,66,'#F4F0FD',10)}${rect(30,y,7,66,accent,3)}
+    ${text(52,y+40,label,20,ink,750)}${text(510,y+27,'RECORD',11,'#514263',700,'end')}${text(510,y+49,`${w}–${l}`,22,ink,750,'end')}
+    ${text(740,y+27,'TOTAL TIME PLAYED',11,'#514263',700,'end')}${text(740,y+49,time,22,ink,750,'end')}</g>`;
+   const unit=(split?151:302)/max,winWidth=w*unit,lossWidth=l*unit;
+   const winStart=split?421-winWidth:270,lossStart=split?421:270+winWidth;
+   return `<g><title>${esc(name)}</title>${rect(30,y+47,740,1,'#E8E1F2')}${text(38,y+29,label,15,ink,700)}
+    ${rect(270,y+10,302,22,'#F1EDF8',3)}${rect(winStart,y+10,winWidth,22,accent)}${rect(lossStart,y+10,lossWidth,22,mint)}
+    ${split?rect(420,y+6,2,30,ink):''}${text(636,y+29,`${w}–${l}`,16,ink,700,'end')}${text(755,y+29,time,16,ink,700,'end')}</g>`;
   }).join('');
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="${height}" viewBox="0 0 1090 ${height}"><rect width="1090" height="${height}" fill="#fff"/><g font-family="system-ui,sans-serif" font-size="14" fill="#241543"><text x="24" y="34" font-size="24" font-weight="bold">OGX Smart Ladder · Results</text><text x="24" y="65">${esc(new Date().toLocaleDateString())} · Wins and losses by player</text><text x="24" y="92">Combined recorded player time · ${totalPlayingTime}</text><text x="925" y="123" font-weight="bold">Total time played</text><text x="375" y="123" fill="#6331fb">■ Wins</text><text x="460" y="123" fill="#22866a">■ Losses</text>${rows}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="${height}" viewBox="0 0 800 ${height}" role="img" aria-label="${graphTitles[layout]}">
+   ${rect(0,0,800,height,'#fff')}${rect(0,0,800,124,split?'#F4F0FD':'#101017')}${rect(0,120,800,4,accent)}
+   <g font-family="system-ui, sans-serif">
+    ${text(32,32,'OGX SMART LADDER',15,split?accent:mint,800)}${text(32,84,graphTitles[layout],41,split?ink:'#fff',850)}
+    ${text(768,84,new Date().toLocaleDateString(),15,split?ink:'#fff',600,'end')}
+    ${text(32,150,`Combined recorded player time · ${total}`,16,ink,700)}
+    ${cards?'':`${text(38,186,'PLAYER',12,ink,750)}${rect(270,175,12,12,accent)}${text(288,186,'WINS',12,ink,750)}
+    ${rect(431,175,12,12,mint)}${text(451,186,'LOSSES',12,ink,750)}${text(636,186,'W–L',12,ink,750,'end')}${text(755,186,'TOTAL TIME PLAYED',12,ink,750,'end')}`}
+    ${rows}${text(32,height-12,'Recorded player time excludes games without duration data.',12,'#514263')}${pageLabel?text(768,height-12,pageLabel,12,'#514263',600,'end'):''}
+   </g></svg>`;
+ }
+ function graphPreview(){
+  const players=rankedPlayers();
+  $('graphExportPreview').innerHTML=graphArtwork(players,graphLayout.value,0,Math.min(5,players.length),players.length>5?'Preview · first 5 players':'');
+ }
+ $('resultsGraphBtn').addEventListener('click',()=>{
+  if(!rankedPlayers().length){alert('Add players before exporting the results graph.');return;}
+  graphPreview();
+  graphDialog.showModal();
+ });
+ graphLayout.addEventListener('change',graphPreview);
+ $('graphExportSvg').addEventListener('click',()=>{
+  const svg=graphArtwork(rankedPlayers(),graphLayout.value);
   const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
   const link=document.createElement('a');
-  link.href=url;link.download='ogx-results-graph.svg';link.click();
+  link.href=url;link.download=`ogx-results-${graphLayout.value}.svg`;link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
+ });
+ $('graphExportPdf').addEventListener('click',()=>{
+  const players=rankedPlayers(),layout=graphLayout.value;
+  const perPage=layout==='cards'?10:15;
+  const pages=Math.ceil(players.length/perPage);
+  $('pdfReport').innerHTML=Array.from({length:pages},(_,index)=>
+   `<div class="graph-report-page">${graphArtwork(players,layout,index*perPage,perPage,`Page ${index+1} of ${pages}`)}</div>`).join('');
+  graphDialog.close();
+  document.body.classList.add('printing-session-report');
+  window.print();
  });
 })();

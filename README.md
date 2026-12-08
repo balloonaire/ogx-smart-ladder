@@ -218,3 +218,5 @@ A screenshot row that needs correction stays in the review table with an explana
 The screenshot review includes a unique player-name list. Edit a detected spelling once to apply it to all corresponding match rows. Names absent from the roster are flagged for review. Overlapping OCR sections use the court and exact timestamp to avoid showing the same completed match twice when names were read differently.
 
 The results graph includes each player's total recorded time played (HH:MM:SS) and the sum across players. Combined player time counts simultaneous participants separately. Imported results without durations do not add playing time.
+
+**Export results graph** previews Court Report, Head-to-Head, or Player Cards. Download the selected design as a single SVG, or choose **Save as PDF** and save it in the print dialog. PDF pages repeat the artwork header and keep player rows together.

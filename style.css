@@ -464,3 +464,12 @@ footer{color:#9f95b1}
 #importNameRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:8px;margin:8px 0}
 #importNameRows label{display:grid;gap:4px}
 #importNameRows input{min-width:0;width:100%}
+
+#graphExportDialog{width:min(680px,calc(100% - 24px));max-height:90vh;padding:18px;border:1px solid #8658ff;border-radius:12px;background:#171121;color:#fff}
+#graphExportDialog::backdrop{background:#000a}
+#graphExportPreview{max-height:55vh;overflow:auto;margin:12px 0}
+#graphExportPreview svg,.graph-report-page svg{display:block;width:100%;height:auto}
+@media print{
+ .graph-report-page{break-inside:avoid}
+ .graph-report-page:not(:last-child){break-after:page}
+}

@@ -44,4 +44,9 @@
 <button type="submit" class="secondary">Add manual result to preview</button>
 </form></details></section>
 <p id="pastGamesStatus" role="status" tabindex="-1"></p><div id="pastGamesPreview" class="table-wrap"></div>
-<div class="actions"><button id="confirmPastGames" type="button" disabled>Add matches</button><form method="dialog"><button type="submit" class="secondary">Close</button></form></div></dialog><section id="pdfReport" hidden aria-label="Printable session report"></section><script src="app.js?v=roster-cleanup"></script><script src="v12-ui.js"></script><script src="cloud-sync.js"></script><script src="history-tools.js?v=total-playing-time"></script></body></html>
+<div class="actions"><button id="confirmPastGames" type="button" disabled>Add matches</button><form method="dialog"><button type="submit" class="secondary">Close</button></form></div></dialog><dialog id="graphExportDialog"><h2>Export results graph</h2>
+<label for="graphLayout">Design</label>
+<select id="graphLayout"><option value="court">Court Report</option><option value="split">Head-to-Head</option><option value="cards">Player Cards</option></select>
+<div id="graphExportPreview" aria-label="Graph preview"></div>
+<div class="actions"><button type="button" id="graphExportPdf">Save as PDF</button><button type="button" id="graphExportSvg" class="secondary">Download SVG</button><form method="dialog"><button type="submit" class="secondary">Close</button></form></div>
+</dialog><section id="pdfReport" hidden aria-label="Printable session report"></section><script src="app.js?v=roster-cleanup"></script><script src="v12-ui.js"></script><script src="cloud-sync.js"></script><script src="history-tools.js?v=graph-artwork"></script></body></html>
