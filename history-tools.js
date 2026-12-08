@@ -92,7 +92,7 @@
   const mark=match=>{
    const key=importKey(match),time=match.endedAt??null;
    const times=seen.get(key)??[];
-   if(times.some(previous=>previous===null||time===null||previous===time))return false;
+   if(times.some(previous=>previous===null||time===null||Math.floor(previous/1000)===Math.floor(time/1000)))return false;
    times.push(time);
    seen.set(key,times);
    return true;
@@ -116,8 +116,28 @@
   const match=/^(.*?)\s*[([](female|male|f|m|non-binary|prefer not to say)[)\]]$/i.exec(value);
   return match?{name:match[1].trim(),gender:genderLabels[normalized(match[2])]}:{name:value,gender:''};
  }
+ function historyImageDrafts(lines){
+  const matches=[];
+  for(let index=1;index<lines.length;index++){
+   const metadata=/^(\d{1,2})[/.](\d{1,2})[/.](\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?\s*[·•:–—-]\s*(?:Court\s*)?(\d+)\s*[·•:–—-]\s*Winner\s*:\s*Team\s+([AB])\b/i.exec(lines[index]);
+   if(!metadata)continue;
+   const result=/^(.+?)\s+(\d{1,3}\s*[-–—]\s*\d{1,3})\s+(.+)$/.exec(lines[index-1]);
+   if(!result)continue;
+   const [,day,month,year,hour,minute,second,period,court,winner]=metadata;
+   const h=period?Number(hour)%12+(period.toUpperCase()==='PM'?12:0):Number(hour);
+   const date=`${year}-${month.padStart(2,'0')}-${day.padStart(2,'0')}`;
+   const time=new Date(Number(year),Number(month)-1,Number(day),h,Number(minute),Number(second||0));
+   const [,teamA,score,teamB]=result;
+   const scores=scorePair(score);
+   if(scores[0]===scores[1]||Number(scores[1]>scores[0])!==Number(winner.toUpperCase()==='B')||
+      time.getMonth()!==Number(month)-1||time.getDate()!==Number(day)||time.getHours()!==h||time.getMinutes()!==Number(minute)||time.getSeconds()!==Number(second||0))continue;
+   matches.push({court,teamA,score,teamB,date,endedAt:time.getTime()});
+  }
+  return matches;
+ }
  function imageDrafts(text){
-  const rows=[];
+  const lines=text.split(/\r?\n/).map(value=>value.trim()).filter(Boolean);
+  const rows=historyImageDrafts(lines);
   let court='',date='',block={},activeTeam='';
   const splitColumns=line=>line.split(/\s*[|¦]\s*|\t+| {2,}/);
   const points=value=>/^\d{1,3}$/.test(value);
@@ -126,7 +146,7 @@
    if(block.teamA&&block.teamB&&score)rows.push({court,date,teamA:block.teamA,teamB:block.teamB,score});
    block={};activeTeam='';
   };
-  for(const line of text.split(/\r?\n/).map(value=>value.trim()).filter(Boolean)){
+  for(const line of lines){
    const courtLabel=/^court\s*[:#]?\s*(\d+)\s*$/i.exec(line);
    const dateLabel=/^(?:date\s*:\s*)?(\d{4}-\d{2}-\d{2})$/i.exec(line);
    if(courtLabel||dateLabel){
@@ -182,7 +202,7 @@
   const teams=groups.map(team=>team.map(p=>roster.get(normalized(p.name))?.name||p.name));
   const {matches}=parseTable([['Court','Team A','Team B','Final score','Date'],[draft.court,teams[0].join(' / '),teams[1].join(' / '),draft.score,draft.date]]);
   if(!matches.length)return null;
-  return {...matches[0],genders:groups.map(team=>team.map(p=>roster.get(normalized(p.name))?.gender||p.gender)),source:'screenshot'};
+  return {...matches[0],endedAt:draft.endedAt??matches[0].endedAt,genders:groups.map(team=>team.map(p=>roster.get(normalized(p.name))?.gender||p.gender)),source:'screenshot'};
  }
  const reviewForm=$('imageReviewForm'),reviewRows=$('imageReviewRows');
  function rosterTeamLabel(value){
@@ -195,7 +215,7 @@
  }
  function showImageDrafts(drafts){
   reviewForm.hidden=!drafts.length;
-  reviewRows.innerHTML=drafts.map((draft,index)=>`<tr>
+  reviewRows.innerHTML=drafts.map((draft,index)=>`<tr data-original-date="${esc(draft.date||'')}" data-ended-at="${draft.endedAt??''}">
    <td><input type="checkbox" data-field="include" aria-label="Include match ${index+1}" checked></td>
    ${[['court','Court'],['teamA','Team A'],['score','Final score'],['teamB','Team B'],['date','Date']].map(([field,label])=>`<td><input data-field="${field}" aria-label="${label} for match ${index+1}" type="${field==='date'?'date':'text'}" value="${esc(draft[field]||'')}"></td>`).join('')}
   </tr>`).join('');
@@ -292,7 +312,11 @@
  reviewForm.addEventListener('submit',event=>{
   event.preventDefault();
   const drafts=Array.from(reviewRows.rows).filter(row=>row.querySelector('[data-field="include"]').checked).map(row=>
-   Object.fromEntries(Array.from(row.querySelectorAll('input[type]:not([type="checkbox"])'),field=>[field.dataset.field,field.value])));
+   {
+    const draft=Object.fromEntries(Array.from(row.querySelectorAll('input[type]:not([type="checkbox"])'),field=>[field.dataset.field,field.value]));
+    if(row.dataset.endedAt&&draft.date===row.dataset.originalDate)draft.endedAt=Number(row.dataset.endedAt);
+    return draft;
+   });
   if(stageImageDrafts(drafts))showImageDrafts([]);
  });
  imageForm.addEventListener('submit',event=>{
