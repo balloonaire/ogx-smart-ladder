@@ -214,3 +214,5 @@ A screenshot row that needs correction stays in the review table with an explana
 **Add selected to preview** now runs directly when clicked and brings the confirmation button into view when new matches are staged. If all selected rows are invalid or already present, focus moves to the status message.
 
 **Players → Leaderboard → Merge duplicate players** combines two confirmed records for the same person. Select the record to keep and the duplicate. The merger combines recorded stats and updates linked matches. If both records appeared in the same match, or older results are ambiguous, the app asks you to check the records before merging.
+
+The screenshot review includes a unique player-name list. Edit a detected spelling once to apply it to all corresponding match rows. Names absent from the roster are flagged for review. Overlapping OCR sections use the court and exact timestamp to avoid showing the same completed match twice when names were read differently.

@@ -224,8 +224,31 @@
    return `${player?.name||detected.name}${gender?` (${gender})`:''}`;
   }).join(' / ');
  }
+ const nameReview=$('importNameReview'),nameRows=$('importNameRows');
+ function renderImportNames(drafts){
+  const roster=importRoster();
+  const detected=new Map();
+  for(const draft of drafts)for(const value of [draft.teamA,draft.teamB]){
+   for(const raw of names(value))detected.set(playerKey(raw),imagePlayer(raw).name);
+  }
+  $('importRosterNames').innerHTML=state.players.map(p=>`<option value="${esc(p.name)}"></option>`).join('');
+  nameRows.innerHTML=[...detected].map(([key,name])=>`<label><span>${esc(name)} · ${roster.has(key)?'On roster':'New or needs review'}</span><input list="importRosterNames" data-detected-name="${esc(key)}" data-initial-name="${esc(roster.get(key)?.name||name)}" value="${esc(roster.get(key)?.name||name)}"></label>`).join('');
+  nameReview.open=[...detected.keys()].some(key=>!roster.has(key));
+ }
+ function applyImportNames(){
+  const corrected=new Map([...nameRows.querySelectorAll('[data-detected-name]')].filter(input=>input.value.trim()!==input.dataset.initialName).map(input=>[input.dataset.detectedName,input.value.trim()]));
+  for(const input of reviewRows.querySelectorAll('[data-field="teamA"],[data-field="teamB"]')){
+   input.value=names(input.value).map(raw=>{
+    const original=imagePlayer(raw);
+    const newName=corrected.get(playerKey(raw));
+    return newName?`${newName}${original.gender?` (${original.gender})`:''}`:raw;
+   }).join(' / ');
+  }
+ }
+ $('applyImportNames').addEventListener('click',applyImportNames);
  function showImageDrafts(drafts){
   reviewForm.hidden=!drafts.length;
+  renderImportNames(drafts);
   reviewRows.innerHTML=drafts.map((draft,index)=>`<tr data-row-number="${index+1}" data-original-date="${esc(draft.date||'')}" data-ended-at="${draft.endedAt??''}">
    <td><input type="checkbox" data-field="include" aria-label="Include match ${index+1}" checked><span class="review-row-error" data-row-error></span></td>
    ${[['court','Court'],['teamA','Team A'],['score','Final score'],['teamB','Team B'],['date','Date']].map(([field,label])=>`<td><input data-field="${field}" aria-label="${label} for match ${index+1}" type="${field==='date'?'date':'text'}" value="${esc(draft[field]||'')}"></td>`).join('')}
@@ -295,7 +318,9 @@
  function combineImageDrafts(texts){
   const seen=new Set();
   return texts.flatMap(imageDrafts).filter(draft=>{
-   const key=JSON.stringify([draft.endedAt??draft.date,normalized(draft.court),normalized(draft.teamA),scorePair(draft.score),normalized(draft.teamB)]);
+   const key=draft.endedAt!=null
+    ?JSON.stringify([draft.endedAt,normalized(draft.court)])
+    :JSON.stringify([draft.date,normalized(draft.court),normalized(draft.teamA),scorePair(draft.score),normalized(draft.teamB)]);
    if(seen.has(key))return false;
    seen.add(key);
    return true;
@@ -408,6 +433,7 @@
   return results;
  }
  function stageSelectedGames(){
+  applyImportNames();
   const before=pending.length;
   const rows=Array.from(reviewRows.rows).filter(row=>row.querySelector('[data-field="include"]').checked);
   const drafts=rows.map(row=>{
