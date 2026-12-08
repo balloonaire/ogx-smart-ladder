@@ -317,9 +317,19 @@
    imageStatus.textContent=drafts.length?`${drafts.length} matches auto-filled. Review the detected rows and select Add selected to preview.`:'No complete match rows detected. Check the recognized text or open manual entry.';
    if(result.failed)imageStatus.textContent+=` ${result.failed} screenshot sections could not be read.`;
 
-  }catch{
-   if(request===selection&&dialog.open)imageStatus.textContent='Text recognition is unavailable. Enter the result using the image above.';
+  }catch(error){
+   if(request===selection&&dialog.open)imageStatus.textContent=`Text recognition could not finish. Use a match-history JSON file or enter the result manually. Details: ${error?.message||'Unknown reader error'}`;
   }
+ }
+ async function readMatchFile(file){
+  const payload=JSON.parse(await file.text());
+  if(payload.format!=='ogx-match-history-v1'||!Array.isArray(payload.matches))throw Error('Invalid match-history format');
+  const matches=payload.matches.map(row=>{
+   if(!row||!['court','teamA','teamB','score','date'].every(key=>typeof row[key]==='string'))return null;
+   const endedAt=typeof row.timestamp==='string'?Date.parse(row.timestamp):NaN;
+   return parseImageDraft({...row,endedAt:Number.isFinite(endedAt)?endedAt:undefined});
+  });
+  return {matches:matches.filter(Boolean),skipped:matches.filter(match=>!match).length};
  }
  const dialog=$('pastGamesDialog'),fileInput=$('pastGamesFile'),status=$('pastGamesStatus'),preview=$('pastGamesPreview'),commit=$('confirmPastGames');
  let pending=[],selection=0;
@@ -339,10 +349,15 @@
   }
   status.textContent='Reading matches…';
   try{
-   const bytes=new Uint8Array(await file.arrayBuffer());
-   const tables=await (/\.pdf$/i.test(file.name)?pdfRows(bytes):excelRows(bytes));
+   let parsed;
+   if(/\.json$/i.test(file.name)){
+    parsed=[await readMatchFile(file)];
+   }else{
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    const tables=await (/\.pdf$/i.test(file.name)?pdfRows(bytes):excelRows(bytes));
+    parsed=tables.map(parseTable);
+   }
    if(request!==selection||!dialog.open)return;
-   const parsed=tables.map(parseTable);
    const rows=parsed.flatMap(table=>table.matches);
    const before=pending.length;
    pending=newMatches([...pending,...rows]);
@@ -351,7 +366,7 @@
    status.textContent=rows.length||pending.length?`${added} from this file · ${rows.length-added} duplicates · ${skipped} invalid rows · ${pending.length} ready to save.`:'No new matches found. Check the column names and use a text-based OGX report PDF.';
    showPending();
   }catch{
-   if(request===selection)status.textContent='Could not read this file. Check that it opens correctly and that you are online.';
+   if(request===selection)status.textContent=/\.json$/i.test(file.name)?'Choose an OGX match-history JSON file. Full session backups use Import backup.':'Could not read this file. Check that it opens correctly and that you are online.';
   }
  });
  function showPending(){

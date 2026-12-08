@@ -204,3 +204,7 @@ Recognized matches auto-fill the editable review table. Use **Add selected to pr
 For long screenshots, upload smaller images one at a time. Select **Add selected to preview** after each image. The preview keeps the matches from earlier files. Select **Add matches** once the preview count is correct. Exact duplicates are skipped, and both the PDF report and Match History show the full list.
 
 Long screenshots are scanned in overlapping vertical sections. The import dialog reports scan progress and merges matches found in overlapping sections into one review table.
+
+### Import a match-history JSON file
+
+Choose the file in **Players → Leaderboard → Import past games** and confirm **Add matches**. This works without the online image reader and merges the reviewed matches into the current session. In the JSON format, set `format` to `ogx-match-history-v1` and supply `matches` as an array of rows with `court`, `teamA`, `teamB`, `score`, and `date` strings and an optional ISO timestamp. Keep full session backups for the separate header **Import backup** action.
