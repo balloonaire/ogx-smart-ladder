@@ -216,3 +216,5 @@ A screenshot row that needs correction stays in the review table with an explana
 **Players → Leaderboard → Merge duplicate players** combines two confirmed records for the same person. Select the record to keep and the duplicate. The merger combines recorded stats and updates linked matches. If both records appeared in the same match, or older results are ambiguous, the app asks you to check the records before merging.
 
 The screenshot review includes a unique player-name list. Edit a detected spelling once to apply it to all corresponding match rows. Names absent from the roster are flagged for review. Overlapping OCR sections use the court and exact timestamp to avoid showing the same completed match twice when names were read differently.
+
+The results graph includes each player's total recorded time played (HH:MM:SS) and the sum across players. Combined player time counts simultaneous participants separately. Imported results without durations do not add playing time.

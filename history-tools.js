@@ -499,12 +499,13 @@
   const players=rankedPlayers();
   if(!players.length){alert('Add players before exporting the results graph.');return;}
   const max=players.reduce((n,p)=>Math.max(n,p.wins+p.losses),1);
-  const height=140+players.length*32;
+  const height=170+players.length*32;
+  const totalPlayingTime=fmtPlayed(players.reduce((sum,p)=>sum+playedTime(p),0));
   const rows=players.map((p,i)=>{
-   const y=125+i*32,win=p.wins/max*400,loss=p.losses/max*400;
-   return `<text x="24" y="${y}">${i+1}. ${esc(p.name)}</text><rect x="375" y="${y-14}" width="${win}" height="18" fill="#6331fb"/><rect x="${375+win}" y="${y-14}" width="${loss}" height="18" fill="#22866a"/><text x="800" y="${y}">${p.wins} W / ${p.losses} L</text>`;
+   const y=154+i*32,win=p.wins/max*400,loss=p.losses/max*400;
+   return `<text x="24" y="${y}">${i+1}. ${esc(p.name)}</text><rect x="375" y="${y-14}" width="${win}" height="18" fill="#6331fb"/><rect x="${375+win}" y="${y-14}" width="${loss}" height="18" fill="#22866a"/><text x="800" y="${y}">${p.wins} W / ${p.losses} L</text><text x="925" y="${y}" font-weight="bold">${fmtPlayed(playedTime(p))}</text>`;
   }).join('');
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="920" height="${height}" viewBox="0 0 920 ${height}"><rect width="920" height="${height}" fill="#fff"/><g font-family="system-ui,sans-serif" font-size="14" fill="#241543"><text x="24" y="34" font-size="24" font-weight="bold">OGX Smart Ladder · Results</text><text x="24" y="65">${esc(new Date().toLocaleDateString())} · Wins and losses by player</text><text x="375" y="94" fill="#6331fb">■ Wins</text><text x="460" y="94" fill="#22866a">■ Losses</text>${rows}</g></svg>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="${height}" viewBox="0 0 1090 ${height}"><rect width="1090" height="${height}" fill="#fff"/><g font-family="system-ui,sans-serif" font-size="14" fill="#241543"><text x="24" y="34" font-size="24" font-weight="bold">OGX Smart Ladder · Results</text><text x="24" y="65">${esc(new Date().toLocaleDateString())} · Wins and losses by player</text><text x="24" y="92">Combined recorded player time · ${totalPlayingTime}</text><text x="925" y="123" font-weight="bold">Total time played</text><text x="375" y="123" fill="#6331fb">■ Wins</text><text x="460" y="123" fill="#22866a">■ Losses</text>${rows}</g></svg>`;
   const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
   const link=document.createElement('a');
   link.href=url;link.download='ogx-results-graph.svg';link.click();
