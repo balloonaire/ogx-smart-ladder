@@ -84,7 +84,7 @@
   }finally{await document.destroy();}
  }
  function importKey(match){
-  const teamKey=match.teams.map((team,index)=>[team.map(normalized).sort(),match.scores[index],match.winner===index]);
+  const teamKey=match.teams.map((team,index)=>[team.map(name=>normalized(imagePlayer(name).name)).sort(),match.scores[index],match.winner===index]);
   return JSON.stringify([normalized(match.court),Boolean(match.resultOnly),teamKey.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))]);
  }
  function newMatches(matches){
@@ -111,6 +111,73 @@
   }).catch(error=>{ocrEngine=null;throw error;});
   return ocrEngine;
  }
+ const genderLabels={female:'Female',male:'Male',f:'Female',m:'Male','non-binary':'Non-binary','prefer not to say':'Prefer not to say'};
+ function imagePlayer(value){
+  const match=/^(.*?)\s*[([](female|male|f|m|non-binary|prefer not to say)[)\]]$/i.exec(value);
+  return match?{name:match[1].trim(),gender:genderLabels[normalized(match[2])]}:{name:value,gender:''};
+ }
+ function imageDrafts(text){
+  const rows=[];
+  let court='',date='',block={};
+  const finishBlock=()=>{
+   if(block.teamA&&block.teamB&&block.score)rows.push({court,date,...block});
+   block={};
+  };
+  for(const line of text.split(/\r?\n/).map(value=>value.trim()).filter(Boolean)){
+   const courtLabel=/^court\s*[:#]?\s*(\d+)\s*$/i.exec(line);
+   const dateLabel=/^(?:date\s*:\s*)?(\d{4}-\d{2}-\d{2})$/i.exec(line);
+   if(courtLabel||dateLabel){
+    finishBlock();
+    if(courtLabel)court=courtLabel[1];
+    if(dateLabel)date=dateLabel[1];
+    continue;
+   }
+   const cells=line.split(/\s*\|\s*|\t+| {2,}/);
+   if(cells.length>=4&&/^(?:court\s+)?\d+$/i.test(cells[0])){
+    const scoreIndex=scorePair(cells[2])?2:scorePair(cells[3])?3:-1;
+    if(scoreIndex!==-1){
+     finishBlock();
+     rows.push({court:cells[0].replace(/^court\s+/i,''),teamA:cells[1],score:cells[scoreIndex],teamB:cells[scoreIndex===2?3:2],date:cells.find(cell=>/^\d{4}-\d{2}-\d{2}$/.test(cell))||date});
+     continue;
+    }
+   }
+   const team=/^team ([ab])\s*[:·]\s*(.+)$/i.exec(line);
+   if(team){
+    const key=team[1].toLowerCase()==='a'?'teamA':'teamB';
+    if(block[key])finishBlock();
+    block[key]=team[2];
+   }
+   const score=line.replace(/^(?:final score|score)\s*:\s*/i,'');
+   if(scorePair(score))block.score=score;
+   if(block.teamA&&block.teamB&&block.score)finishBlock();
+  }
+  finishBlock();
+  return rows;
+ }
+ function parseImageDraft(draft){
+  const groups=[names(draft.teamA).map(imagePlayer),names(draft.teamB).map(imagePlayer)];
+  const roster=new Map(state.players.map(p=>[normalized(p.name),p]));
+  const teams=groups.map(team=>team.map(p=>roster.get(normalized(p.name))?.name||p.name));
+  const {matches}=parseTable([['Court','Team A','Team B','Final score','Date'],[draft.court,teams[0].join(' / '),teams[1].join(' / '),draft.score,draft.date]]);
+  if(!matches.length)return null;
+  return {...matches[0],genders:groups.map(team=>team.map(p=>roster.get(normalized(p.name))?.gender||p.gender)),source:'screenshot'};
+ }
+ const reviewForm=$('imageReviewForm'),reviewRows=$('imageReviewRows');
+ function rosterTeamLabel(value){
+  return names(value).map(raw=>{
+   const detected=imagePlayer(raw);
+   const player=state.players.find(p=>normalized(p.name)===normalized(detected.name));
+   const gender=player?.gender||detected.gender;
+   return `${player?.name||detected.name}${gender?` (${gender})`:''}`;
+  }).join(' / ');
+ }
+ function showImageDrafts(drafts){
+  reviewForm.hidden=!drafts.length;
+  reviewRows.innerHTML=drafts.map((draft,index)=>`<tr>
+   <td><input type="checkbox" data-field="include" aria-label="Include match ${index+1}" checked></td>
+   ${[['court','Court'],['teamA','Team A'],['score','Final score'],['teamB','Team B'],['date','Date']].map(([field,label])=>`<td><input data-field="${field}" aria-label="${label} for match ${index+1}" type="${field==='date'?'date':'text'}" value="${esc(draft[field]||'')}"></td>`).join('')}
+  </tr>`).join('');
+ }
  function imageSuggestions(text){
   const courts=[...new Set(Array.from(text.matchAll(/\bCourt[ \t]+#?(\d+)\b/gi),match=>match[1]))];
   const scores=[...new Set(Array.from(text.matchAll(/(?<![\d-])\d{1,3}[ \t]*[–—-][ \t]*\d{1,3}(?![\d-])/g),match=>scorePair(match[0]).join('–')))];
@@ -125,6 +192,7 @@
   if(imageUrl)URL.revokeObjectURL(imageUrl);
   imageUrl=null;
   imageForm.reset();
+  showImageDrafts([]);
   imageStatus.textContent='';
   imageText.textContent='';
   imageTextPanel.hidden=true;
@@ -143,7 +211,10 @@
    for(const [field,value] of Object.entries(imageSuggestions(data.text))){
     if(!imageForm.elements[field].value)imageForm.elements[field].value=value;
    }
-   imageStatus.textContent='Check the image and enter the team names. Verify any suggested court and score.';
+   const drafts=imageDrafts(data.text);
+   showImageDrafts(drafts.map(draft=>({...draft,teamA:rosterTeamLabel(draft.teamA),teamB:rosterTeamLabel(draft.teamB)})));
+   imageStatus.textContent=drafts.length?`${drafts.length} possible matches found. Review names and scores before adding.`:'No complete match rows detected. Use the image and recognized text to enter the result.';
+
   }catch{
    if(request===selection&&dialog.open)imageStatus.textContent='Text recognition is unavailable. Enter the result using the image above.';
   }
@@ -183,31 +254,42 @@
    commit.disabled=!pending.length;
  }
  dialog.addEventListener('close',()=>{selection++;resetImage();});
+ function stageImageDrafts(drafts){
+  if(!drafts.length){status.textContent='Select at least one result.';return false;}
+  const matches=drafts.map(parseImageDraft);
+  const invalid=matches.findIndex(match=>!match);
+  if(invalid!==-1){status.textContent=`Check selected result ${invalid+1}: enter a court, two teams, and a final score such as 15–9.`;return false;}
+  const combined=newMatches([...pending,...matches]);
+  const added=combined.length-pending.length;
+  pending=combined;
+  status.textContent=`${added} added to preview · ${matches.length-added} duplicates skipped. Select Add matches to save.`;
+  showPending();
+  return true;
+ }
+ reviewForm.addEventListener('submit',event=>{
+  event.preventDefault();
+  const drafts=Array.from(reviewRows.rows).filter(row=>row.querySelector('[data-field="include"]').checked).map(row=>
+   Object.fromEntries(Array.from(row.querySelectorAll('input[type]:not([type="checkbox"])'),field=>[field.dataset.field,field.value])));
+  if(stageImageDrafts(drafts))showImageDrafts([]);
+ });
  imageForm.addEventListener('submit',event=>{
   event.preventDefault();
   const fields=imageForm.elements;
-  const {matches}=parseTable([
-   ['Court','Team A','Team B','Final score','Date'],
-   [fields.court.value,fields.teamA.value,fields.teamB.value,fields.score.value,fields.date.value]
-  ]);
-  if(!matches.length){status.textContent='Check the teams and enter a final score such as 15–9.';return;}
-  const combined=newMatches([...pending,...matches]);
-  if(combined.length===pending.length){status.textContent='This result is already in the preview or Match History.';return;}
-  pending=combined;
-  fields.teamA.value='';fields.teamB.value='';fields.score.value='';
-  status.textContent=`${pending.length} matches ready. Add another result or select Add matches to save.`;
-  showPending();
+  const draft=Object.fromEntries(['court','teamA','teamB','score','date'].map(key=>[key,fields[key].value]));
+  if(stageImageDrafts([draft]))for(const key of ['teamA','teamB','score'])fields[key].value='';
  });
  function mergeMatches(matches){
   const roster=new Map(state.players.map(p=>[normalized(p.name),p]));
   const added=newMatches(matches).map(match=>{
-   const teamIds=match.teams.map((team,index)=>team.map(name=>{
+   const teamIds=match.teams.map((team,index)=>team.map((name,position)=>{
+    const gender=match.genders?.[index]?.[position]||'';
     let p=roster.get(normalized(name));
     if(!p){
-     p={id:uid(),name,gender:'',attendance:'pending',status:'waiting',queuedAt:now(),targetCourt:null,topStreak:0,games:0,wins:0,losses:0,pointsFor:0,pointsAgainst:0,playedMs:0};
+     p={id:uid(),name,gender,attendance:'pending',status:'waiting',queuedAt:now(),targetCourt:null,topStreak:0,games:0,wins:0,losses:0,pointsFor:0,pointsAgainst:0,playedMs:0};
      state.players.push(p);
      roster.set(normalized(name),p);
     }
+    if(!p.gender&&gender)p.gender=gender;
     p.games++;
     p.wins+=Number(index===match.winner);
     p.losses+=Number(index!==match.winner);

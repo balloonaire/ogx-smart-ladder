@@ -29,6 +29,7 @@
 <img id="pastGamesImage" alt="Uploaded game results screenshot">
 <p id="imageReadStatus" role="status"></p>
 <details id="imageTextPanel" hidden><summary>Text read from image</summary><pre id="imageReadText"></pre></details>
+<form id="imageReviewForm" hidden><p>Review the detected rows. For gender shown in the image, use a label such as Jamie (Female). Existing roster details take priority.</p><div class="table-wrap"><table><thead><tr><th>Include</th><th>Court</th><th>Team A</th><th>Final score</th><th>Team B</th><th>Date</th></tr></thead><tbody id="imageReviewRows"></tbody></table></div><button type="submit" class="secondary">Add selected to preview</button></form>
 <form id="imageMatchForm">
 <div class="settings"><label>Court <input name="court" required maxlength="30" placeholder="1"></label>
 <label>Match date <input name="date" type="date"></label>

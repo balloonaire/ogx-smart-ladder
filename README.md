@@ -188,3 +188,7 @@ Select **Export results graph** in the same section to download a scalable SVG c
 ### Import game results from a screenshot
 
 Under **Players → Leaderboard → Import past games**, select a PNG, JPEG, WebP, or BMP image. The app displays a preview and tries to read English text in your browser. It suggests a court and final score when it finds one clear candidate. Review the image and enter or correct the teams, court, score, and optional date. Select **Add result to preview** for each completed game and **Add matches** to save the reviewed results. You can enter the information manually if recognition is unavailable. The image is used as a reference while importing. Match History stores the structured result.
+
+### Automatic screenshot review
+
+OCR proposes multiple editable matches when it recognizes score-table rows (Court | Team A | Score | Team B, or Court | Team A | Team B | Score) or labeled blocks (Court, Team A, Team B, Final score). Include an ISO date (YYYY-MM-DD) or fill it in the editor. Use an explicit player label such as Jamie (Female) to capture gender. Existing roster names are matched without regard to case or extra spaces. Existing gender takes priority, and unlabeled players can remain blank. Review and select the rows, add them to the preview, then confirm with Add matches. Other layouts can be entered using the form beneath the screenshot.

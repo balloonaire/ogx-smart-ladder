@@ -447,3 +447,8 @@ footer{color:#9f95b1}
 #pastGamesImage{display:block;max-width:100%;max-height:35vh;margin:12px auto;object-fit:contain}
 #imageReadText{white-space:pre-wrap;overflow-wrap:anywhere;max-height:10rem;overflow:auto}
 #imageMatchForm{margin:10px 0}
+
+#imageReviewForm{margin:12px 0}
+#imageReviewForm .table-wrap{max-height:35vh;overflow:auto;margin-bottom:8px}
+#imageReviewForm input[type="text"]{width:100%;min-width:4rem}
+#imageReviewForm td:nth-child(3),#imageReviewForm td:nth-child(5){min-width:11rem}
