@@ -175,13 +175,13 @@ Settings → DUPR stores the club ID and organizer DUPR ID on the current device
 
 ## V28 — PDF session report
 
-Select **Export PDF** in **Players → Leaderboard** and choose **Save as PDF** in your browser's print dialog. The A4 report includes current court status, all leaderboard rows, and the ten latest completed matches. Court scores and timers are captured at the moment of export.
+Select **Export PDF** in **Players → Leaderboard** and choose **Save as PDF** in your browser's print dialog. The A4 report includes current court status, all leaderboard rows, and all completed matches. Court scores and timers are captured at the moment of export.
 
 ## V28 — Import past games and export results graph
 
 Open **Players → Leaderboard → Import past games**. Select an Excel workbook (.xlsx/.xls) with a header row containing **Court**, **Team A**, **Team B**, and **Final score**. For example: `1 | Kevin / Alicia | Peter / Jamie | 15–9`. Format the score column as text. Use an optional **Date** column in YYYY-MM-DD format to distinguish otherwise identical results and preserve chronology. A **Winner** column identifying Team A or Team B is needed for results labeled **Win only**.
 
-For PDFs, use a text-based OGX session report. Its Recent results table contains up to ten matches. Scans, images, wrapped rows and unrelated layouts may require conversion to the Excel format first. Review the preview before importing. Undated identical results are treated as duplicates. New names enter the roster as Pending, and past game durations are not estimated. File parsing runs in the browser using libraries loaded from a CDN, so an internet connection is required.
+For PDFs, use a text-based OGX session report. Its completed matches table contains the matches included when the report was generated. Scans, images, wrapped rows and unrelated layouts may require conversion to the Excel format first. Review the preview before importing. Undated identical results are treated as duplicates. New names enter the roster as Pending, and past game durations are not estimated. File parsing runs in the browser using libraries loaded from a CDN, so an internet connection is required.
 
 Select **Export results graph** in the same section to download a scalable SVG chart of each player's wins and losses.
 
@@ -198,3 +198,9 @@ The screenshot reader also recognizes stacked team cards and paired columns when
 The OCR importer recognizes the original OGX **Match History** screenshot layout, where the teams flank the score and the next line lists the date, time, court and winner. Numeric dates in that layout are interpreted as day/month/year. Times use the importing device's local timezone. Verify the dates in the review table before confirming.
 
 Recognized matches auto-fill the editable review table. Use **Add selected to preview** for detected rows. **Enter a result manually** is a separate optional section for images without a recognized match.
+
+### Importing a larger batch
+
+For long screenshots, upload smaller images one at a time. Select **Add selected to preview** after each image. The preview keeps the matches from earlier files. Select **Add matches** once the preview count is correct. Exact duplicates are skipped, and both the PDF report and Match History show the full list.
+
+Long screenshots are scanned in overlapping vertical sections. The import dialog reports scan progress and merges matches found in overlapping sections into one review table.

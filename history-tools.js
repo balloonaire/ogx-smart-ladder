@@ -240,6 +240,56 @@
   imageText.textContent='';
   imageTextPanel.hidden=true;
  }
+ function imageSections(width,height){
+  const span=Math.min(1500,Math.max(650,Math.round(width*1.15)));
+  const sections=[];
+  let top=0;
+  while(top<height){
+   const length=Math.min(span,height-top);
+   sections.push({top,length});
+   if(top+length>=height)break;
+   top+=Math.floor(span*.72);
+  }
+  return sections;
+ }
+ async function readImageSections(reader,file,request){
+  await image.decode();
+  if(request!==selection||!dialog.open)return null;
+  const width=image.naturalWidth,height=image.naturalHeight;
+  const sections=imageSections(width,height);
+  if(sections.length===1){
+   const {data}=await reader.recognize(file,'eng');
+   return {texts:[data.text],failed:0};
+  }
+  const canvas=document.createElement('canvas');
+  canvas.width=width;
+  const context=canvas.getContext('2d');
+  const worker=await reader.createWorker('eng');
+  const texts=[];
+  let failed=0;
+  try{
+   for(const [index,{top,length}] of sections.entries()){
+    if(request!==selection||!dialog.open)return null;
+    imageStatus.textContent=`Reading screenshot section ${index+1} of ${sections.length}…`;
+    canvas.height=length;
+    context.drawImage(image,0,top,width,length,0,0,width,length);
+    try{
+     const {data}=await worker.recognize(canvas);
+     texts.push(data.text);
+    }catch{failed++;}
+   }
+  }finally{await worker.terminate();}
+  return {texts,failed};
+ }
+ function combineImageDrafts(texts){
+  const seen=new Set();
+  return texts.flatMap(imageDrafts).filter(draft=>{
+   const key=JSON.stringify([draft.endedAt??draft.date,normalized(draft.court),normalized(draft.teamA),scorePair(draft.score),normalized(draft.teamB)]);
+   if(seen.has(key))return false;
+   seen.add(key);
+   return true;
+  });
+ }
  async function readImage(file,request){
   imageUrl=URL.createObjectURL(file);
   image.src=imageUrl;
@@ -247,14 +297,15 @@
   imageStatus.textContent='Reading text… You can enter results while this runs.';
   try{
    const reader=await loadImageReader();
-   const {data}=await reader.recognize(file,'eng');
-   if(request!==selection||!dialog.open)return;
-   imageText.textContent=data.text.trim();
+   const result=await readImageSections(reader,file,request);
+   if(!result||request!==selection||!dialog.open)return;
+   const text=result.texts.join('\n').trim();
+   imageText.textContent=text;
    imageTextPanel.hidden=!imageText.textContent;
-   for(const [field,value] of Object.entries(imageSuggestions(data.text))){
+   for(const [field,value] of Object.entries(imageSuggestions(text))){
     if(!imageForm.elements[field].value)imageForm.elements[field].value=value;
    }
-   const drafts=imageDrafts(data.text).map(draft=>({...draft,teamA:rosterTeamLabel(draft.teamA),teamB:rosterTeamLabel(draft.teamB)}));
+   const drafts=combineImageDrafts(result.texts).map(draft=>({...draft,teamA:rosterTeamLabel(draft.teamA),teamB:rosterTeamLabel(draft.teamB)}));
    showImageDrafts(drafts);
    if(drafts.length===1){
     for(const [field,value] of Object.entries(drafts[0])){
@@ -264,6 +315,7 @@
    }
    imageTextPanel.open=!drafts.length;
    imageStatus.textContent=drafts.length?`${drafts.length} matches auto-filled. Review the detected rows and select Add selected to preview.`:'No complete match rows detected. Check the recognized text or open manual entry.';
+   if(result.failed)imageStatus.textContent+=` ${result.failed} screenshot sections could not be read.`;
 
   }catch{
    if(request===selection&&dialog.open)imageStatus.textContent='Text recognition is unavailable. Enter the result using the image above.';
@@ -277,7 +329,8 @@
  });
  fileInput.addEventListener('change',async()=>{
   const request=++selection,file=fileInput.files[0];
-  resetImage();pending=[];preview.innerHTML='';commit.disabled=true;
+  resetImage();
+  showPending();
   if(!file){status.textContent='Choose a file to preview.';return;}
   if(/^image\/(png|jpeg|webp|bmp|x-ms-bmp)$/i.test(file.type)||/\.(png|jpe?g|webp|bmp)$/i.test(file.name)){
    status.textContent='Add each completed result to the preview, then select Add matches.';
@@ -291,16 +344,18 @@
    if(request!==selection||!dialog.open)return;
    const parsed=tables.map(parseTable);
    const rows=parsed.flatMap(table=>table.matches);
-   pending=newMatches(rows);
+   const before=pending.length;
+   pending=newMatches([...pending,...rows]);
+   const added=pending.length-before;
    const skipped=parsed.reduce((total,table)=>total+table.skipped,0);
-   status.textContent=pending.length?`${pending.length} new matches · ${rows.length-pending.length} duplicates · ${skipped} invalid rows. Review player names and scores before adding.`:'No new matches found. Check the column names and use a text-based OGX report PDF.';
+   status.textContent=rows.length||pending.length?`${added} from this file · ${rows.length-added} duplicates · ${skipped} invalid rows · ${pending.length} ready to save.`:'No new matches found. Check the column names and use a text-based OGX report PDF.';
    showPending();
   }catch{
    if(request===selection)status.textContent='Could not read this file. Check that it opens correctly and that you are online.';
   }
  });
  function showPending(){
-  preview.innerHTML=pending.length?`<table><thead><tr><th>Court</th><th>Team A</th><th>Score</th><th>Team B</th></tr></thead><tbody>${pending.map(m=>`<tr><td>${esc(m.court)}</td><td>${esc(m.teams[0].join(' / '))}</td><td>${m.resultOnly?`Team ${m.winner?'B':'A'} win`:m.scores.join('–')}</td><td>${esc(m.teams[1].join(' / '))}</td></tr>`).join('')}</tbody></table>`:'';
+  preview.innerHTML=pending.length?`<table><caption>${pending.length} matches ready to save</caption><thead><tr><th>Court</th><th>Team A</th><th>Score</th><th>Team B</th></tr></thead><tbody>${pending.map(m=>`<tr><td>${esc(m.court)}</td><td>${esc(m.teams[0].join(' / '))}</td><td>${m.resultOnly?`Team ${m.winner?'B':'A'} win`:m.scores.join('–')}</td><td>${esc(m.teams[1].join(' / '))}</td></tr>`).join('')}</tbody></table>`:'';
    commit.disabled=!pending.length;
  }
  dialog.addEventListener('close',()=>{selection++;resetImage();});
@@ -312,7 +367,7 @@
   const combined=newMatches([...pending,...matches]);
   const added=combined.length-pending.length;
   pending=combined;
-  status.textContent=`${added} added to preview · ${matches.length-added} duplicates skipped. Select Add matches to save.`;
+  status.textContent=`${added} added to preview · ${matches.length-added} duplicates skipped. Upload another image to continue, or select Add matches to save.`;
   showPending();
   return true;
  }
