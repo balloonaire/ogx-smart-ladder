@@ -452,3 +452,6 @@ footer{color:#9f95b1}
 #imageReviewForm .table-wrap{max-height:35vh;overflow:auto;margin-bottom:8px}
 #imageReviewForm input[type="text"]{width:100%;min-width:4rem}
 #imageReviewForm td:nth-child(3),#imageReviewForm td:nth-child(5){min-width:11rem}
+
+#imageReviewForm .review-row-error{display:block;color:#ffd1bb;font-size:.8rem;min-width:7rem}
+#imageReviewForm .review-row-error:empty{display:none}

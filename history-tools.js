@@ -215,8 +215,8 @@
  }
  function showImageDrafts(drafts){
   reviewForm.hidden=!drafts.length;
-  reviewRows.innerHTML=drafts.map((draft,index)=>`<tr data-original-date="${esc(draft.date||'')}" data-ended-at="${draft.endedAt??''}">
-   <td><input type="checkbox" data-field="include" aria-label="Include match ${index+1}" checked></td>
+  reviewRows.innerHTML=drafts.map((draft,index)=>`<tr data-row-number="${index+1}" data-original-date="${esc(draft.date||'')}" data-ended-at="${draft.endedAt??''}">
+   <td><input type="checkbox" data-field="include" aria-label="Include match ${index+1}" checked><span class="review-row-error" data-row-error></span></td>
    ${[['court','Court'],['teamA','Team A'],['score','Final score'],['teamB','Team B'],['date','Date']].map(([field,label])=>`<td><input data-field="${field}" aria-label="${label} for match ${index+1}" type="${field==='date'?'date':'text'}" value="${esc(draft[field]||'')}"></td>`).join('')}
   </tr>`).join('');
  }
@@ -374,33 +374,49 @@
    commit.disabled=!pending.length;
  }
  dialog.addEventListener('close',()=>{selection++;resetImage();});
+ function imageDraftIssue(draft){
+  if(!draft.court.trim())return 'Enter a court.';
+  if(!draft.teamA.trim()||!draft.teamB.trim())return 'Enter both teams.';
+  const score=scorePair(draft.score);
+  if(!score)return 'Use a score such as 15–9.';
+  if(score[0]===score[1])return 'Final scores cannot be tied.';
+  return 'Use distinct player names and the same number of players on both teams.';
+ }
  function stageImageDrafts(drafts){
-  if(!drafts.length){status.textContent='Select at least one result.';return false;}
-  const matches=drafts.map(parseImageDraft);
-  const invalid=matches.findIndex(match=>!match);
-  if(invalid!==-1){status.textContent=`Check selected result ${invalid+1}: enter a court, two teams, and a final score such as 15–9.`;return false;}
+  if(!drafts.length){status.textContent='Select at least one result.';return [];}
+  const results=drafts.map(parseImageDraft);
+  const matches=results.filter(Boolean);
   const combined=newMatches([...pending,...matches]);
   const added=combined.length-pending.length;
+  const invalid=drafts.length-matches.length;
   pending=combined;
-  status.textContent=`${added} added to preview · ${matches.length-added} duplicates skipped. Upload another image to continue, or select Add matches to save.`;
+  status.textContent=`${added} added to preview · ${matches.length-added} duplicates skipped · ${pending.length} ready to save.`;
+  if(invalid)status.textContent+=` ${invalid} selected ${invalid===1?'row needs':'rows need'} correction.`;
+  if(pending.length)status.textContent+=' Select Add matches to save the preview.';
   showPending();
-  return true;
+  return results;
  }
  reviewForm.addEventListener('submit',event=>{
   event.preventDefault();
-  const drafts=Array.from(reviewRows.rows).filter(row=>row.querySelector('[data-field="include"]').checked).map(row=>
-   {
-    const draft=Object.fromEntries(Array.from(row.querySelectorAll('input[type]:not([type="checkbox"])'),field=>[field.dataset.field,field.value]));
-    if(row.dataset.endedAt&&draft.date===row.dataset.originalDate)draft.endedAt=Number(row.dataset.endedAt);
-    return draft;
-   });
-  if(stageImageDrafts(drafts))showImageDrafts([]);
+  const rows=Array.from(reviewRows.rows).filter(row=>row.querySelector('[data-field="include"]').checked);
+  const drafts=rows.map(row=>{
+   const draft=Object.fromEntries(Array.from(row.querySelectorAll('input[type]:not([type="checkbox"])'),field=>[field.dataset.field,field.value]));
+   if(row.dataset.endedAt&&draft.date===row.dataset.originalDate)draft.endedAt=Number(row.dataset.endedAt);
+   return draft;
+  });
+  const results=stageImageDrafts(drafts);
+  rows.forEach((row,index)=>{
+   if(results[index])row.remove();
+   else row.querySelector('[data-row-error]').textContent=`Row ${row.dataset.rowNumber}: ${imageDraftIssue(drafts[index])}`;
+  });
+  reviewForm.hidden=!reviewRows.rows.length;
  });
  imageForm.addEventListener('submit',event=>{
   event.preventDefault();
   const fields=imageForm.elements;
   const draft=Object.fromEntries(['court','teamA','teamB','score','date'].map(key=>[key,fields[key].value]));
-  if(stageImageDrafts([draft]))for(const key of ['teamA','teamB','score'])fields[key].value='';
+  if(stageImageDrafts([draft])[0])for(const key of ['teamA','teamB','score'])fields[key].value='';
+  else status.textContent+=' '+imageDraftIssue(draft);
  });
  function mergeMatches(matches){
   const roster=new Map(state.players.map(p=>[normalized(p.name),p]));
