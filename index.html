@@ -30,13 +30,13 @@
 <p id="imageReadStatus" role="status"></p>
 <details id="imageTextPanel" hidden><summary>Text read from image</summary><pre id="imageReadText"></pre></details>
 <form id="imageReviewForm" hidden><p>Review the detected rows. For gender shown in the image, use a label such as Jamie (Female). Existing roster details take priority.</p><div class="table-wrap"><table><thead><tr><th>Include</th><th>Court</th><th>Team A</th><th>Final score</th><th>Team B</th><th>Date</th></tr></thead><tbody id="imageReviewRows"></tbody></table></div><button type="submit" class="secondary">Add selected to preview</button></form>
-<form id="imageMatchForm">
+<details id="imageManualEntry"><summary>Enter a result manually</summary><form id="imageMatchForm" novalidate>
 <div class="settings"><label>Court <input name="court" required maxlength="30" placeholder="1"></label>
 <label>Match date <input name="date" type="date"></label>
 <label>Team A <input name="teamA" required maxlength="85" placeholder="Kevin / Alicia"></label>
 <label>Team B <input name="teamB" required maxlength="85" placeholder="Peter / Jamie"></label>
 <label>Final score (A–B) <input name="score" required maxlength="9" placeholder="15–9"></label></div>
-<button type="submit" class="secondary">Add result to preview</button>
-</form></section>
+<button type="submit" class="secondary">Add manual result to preview</button>
+</form></details></section>
 <p id="pastGamesStatus" role="status"></p><div id="pastGamesPreview" class="table-wrap"></div>
 <div class="actions"><button id="confirmPastGames" type="button" disabled>Add matches</button><form method="dialog"><button type="submit" class="secondary">Close</button></form></div></dialog><section id="pdfReport" hidden aria-label="Printable session report"></section><script src="app.js"></script><script src="v12-ui.js"></script><script src="cloud-sync.js"></script><script src="history-tools.js"></script></body></html>

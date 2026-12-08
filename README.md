@@ -196,3 +196,5 @@ OCR proposes multiple editable matches when it recognizes score-table rows (Cour
 The screenshot reader also recognizes stacked team cards and paired columns when the text clearly identifies Team A and Team B. If OCR reads text but cannot map it to a match, the recognized text opens automatically for review. Supported image types can be identified on mobile even when the upload filename has no extension.
 
 The OCR importer recognizes the original OGX **Match History** screenshot layout, where the teams flank the score and the next line lists the date, time, court and winner. Numeric dates in that layout are interpreted as day/month/year. Times use the importing device's local timezone. Verify the dates in the review table before confirming.
+
+Recognized matches auto-fill the editable review table. Use **Add selected to preview** for detected rows. **Enter a result manually** is a separate optional section for images without a recognized match.

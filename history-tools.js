@@ -204,7 +204,7 @@
   if(!matches.length)return null;
   return {...matches[0],endedAt:draft.endedAt??matches[0].endedAt,genders:groups.map(team=>team.map(p=>roster.get(normalized(p.name))?.gender||p.gender)),source:'screenshot'};
  }
- const reviewForm=$('imageReviewForm'),reviewRows=$('imageReviewRows');
+ const reviewForm=$('imageReviewForm'),reviewRows=$('imageReviewRows'),manualEntry=$('imageManualEntry');
  function rosterTeamLabel(value){
   return names(value).map(raw=>{
    const detected=imagePlayer(raw);
@@ -234,6 +234,7 @@
   if(imageUrl)URL.revokeObjectURL(imageUrl);
   imageUrl=null;
   imageForm.reset();
+  manualEntry.open=false;
   showImageDrafts([]);
   imageStatus.textContent='';
   imageText.textContent='';
@@ -253,10 +254,16 @@
    for(const [field,value] of Object.entries(imageSuggestions(data.text))){
     if(!imageForm.elements[field].value)imageForm.elements[field].value=value;
    }
-   const drafts=imageDrafts(data.text);
-   showImageDrafts(drafts.map(draft=>({...draft,teamA:rosterTeamLabel(draft.teamA),teamB:rosterTeamLabel(draft.teamB)})));
+   const drafts=imageDrafts(data.text).map(draft=>({...draft,teamA:rosterTeamLabel(draft.teamA),teamB:rosterTeamLabel(draft.teamB)}));
+   showImageDrafts(drafts);
+   if(drafts.length===1){
+    for(const [field,value] of Object.entries(drafts[0])){
+     const input=imageForm.elements[field];
+     if(input&&!input.value)input.value=value;
+    }
+   }
    imageTextPanel.open=!drafts.length;
-   imageStatus.textContent=drafts.length?`${drafts.length} possible matches found. Review names and scores before adding.`:'No complete match rows detected. Use the image and recognized text to enter the result.';
+   imageStatus.textContent=drafts.length?`${drafts.length} matches auto-filled. Review the detected rows and select Add selected to preview.`:'No complete match rows detected. Check the recognized text or open manual entry.';
 
   }catch{
    if(request===selection&&dialog.open)imageStatus.textContent='Text recognition is unavailable. Enter the result using the image above.';
