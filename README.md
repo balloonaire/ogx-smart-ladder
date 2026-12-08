@@ -210,3 +210,5 @@ Long screenshots are scanned in overlapping vertical sections. The import dialog
 Choose the file in **Players → Leaderboard → Import past games** and confirm **Add matches**. This works without the online image reader and merges the reviewed matches into the current session. In the JSON format, set `format` to `ogx-match-history-v1` and supply `matches` as an array of rows with `court`, `teamA`, `teamB`, `score`, and `date` strings and an optional ISO timestamp. Keep full session backups for the separate header **Import backup** action.
 
 A screenshot row that needs correction stays in the review table with an explanation. Valid selected rows move to the preview immediately and can be saved while other rows are being corrected.
+
+**Add selected to preview** now runs directly when clicked and brings the confirmation button into view when new matches are staged. If all selected rows are invalid or already present, focus moves to the status message.

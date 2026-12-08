@@ -396,8 +396,8 @@
   showPending();
   return results;
  }
- reviewForm.addEventListener('submit',event=>{
-  event.preventDefault();
+ function stageSelectedGames(){
+  const before=pending.length;
   const rows=Array.from(reviewRows.rows).filter(row=>row.querySelector('[data-field="include"]').checked);
   const drafts=rows.map(row=>{
    const draft=Object.fromEntries(Array.from(row.querySelectorAll('input[type]:not([type="checkbox"])'),field=>[field.dataset.field,field.value]));
@@ -410,6 +410,13 @@
    else row.querySelector('[data-row-error]').textContent=`Row ${row.dataset.rowNumber}: ${imageDraftIssue(drafts[index])}`;
   });
   reviewForm.hidden=!reviewRows.rows.length;
+  if(pending.length>before)commit.focus();
+  else status.focus();
+ }
+ $('stageSelectedGames').addEventListener('click',stageSelectedGames);
+ reviewForm.addEventListener('submit',event=>{
+  event.preventDefault();
+  stageSelectedGames();
  });
  imageForm.addEventListener('submit',event=>{
   event.preventDefault();
