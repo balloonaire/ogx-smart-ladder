@@ -192,3 +192,5 @@ Under **Players → Leaderboard → Import past games**, select a PNG, JPEG, Web
 ### Automatic screenshot review
 
 OCR proposes multiple editable matches when it recognizes score-table rows (Court | Team A | Score | Team B, or Court | Team A | Team B | Score) or labeled blocks (Court, Team A, Team B, Final score). Include an ISO date (YYYY-MM-DD) or fill it in the editor. Use an explicit player label such as Jamie (Female) to capture gender. Existing roster names are matched without regard to case or extra spaces. Existing gender takes priority, and unlabeled players can remain blank. Review and select the rows, add them to the preview, then confirm with Add matches. Other layouts can be entered using the form beneath the screenshot.
+
+The screenshot reader also recognizes stacked team cards and paired columns when the text clearly identifies Team A and Team B. If OCR reads text but cannot map it to a match, the recognized text opens automatically for review. Supported image types can be identified on mobile even when the upload filename has no extension.

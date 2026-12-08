@@ -118,10 +118,13 @@
  }
  function imageDrafts(text){
   const rows=[];
-  let court='',date='',block={};
+  let court='',date='',block={},activeTeam='';
+  const splitColumns=line=>line.split(/\s*[|¦]\s*|\t+| {2,}/);
+  const points=value=>/^\d{1,3}$/.test(value);
   const finishBlock=()=>{
-   if(block.teamA&&block.teamB&&block.score)rows.push({court,date,...block});
-   block={};
+   const score=block.score||(points(block.teamAScore)&&points(block.teamBScore)?`${block.teamAScore}–${block.teamBScore}`:'');
+   if(block.teamA&&block.teamB&&score)rows.push({court,date,teamA:block.teamA,teamB:block.teamB,score});
+   block={};activeTeam='';
   };
   for(const line of text.split(/\r?\n/).map(value=>value.trim()).filter(Boolean)){
    const courtLabel=/^court\s*[:#]?\s*(\d+)\s*$/i.exec(line);
@@ -132,7 +135,7 @@
     if(dateLabel)date=dateLabel[1];
     continue;
    }
-   const cells=line.split(/\s*\|\s*|\t+| {2,}/);
+   const cells=splitColumns(line);
    if(cells.length>=4&&/^(?:court\s+)?\d+$/i.test(cells[0])){
     const scoreIndex=scorePair(cells[2])?2:scorePair(cells[3])?3:-1;
     if(scoreIndex!==-1){
@@ -141,15 +144,34 @@
      continue;
     }
    }
-   const team=/^team ([ab])\s*[:·]\s*(.+)$/i.exec(line);
+   if(/^team a\s*[|¦]?\s*team b$/i.test(line)){
+    finishBlock();activeTeam='both';continue;
+   }
+   const team=/^team ([ab])(?:\s*[:·]\s*(.*)|\s+(.*))?$/i.exec(line);
    if(team){
     const key=team[1].toLowerCase()==='a'?'teamA':'teamB';
     if(block[key])finishBlock();
-    block[key]=team[2];
+    activeTeam=key;
+    const value=(team[2]||team[3]||'').trim();
+    if(value)block[key]=value;
+    continue;
    }
    const score=line.replace(/^(?:final score|score)\s*:\s*/i,'');
-   if(scorePair(score))block.score=score;
-   if(block.teamA&&block.teamB&&block.score)finishBlock();
+   if(scorePair(score)){
+    block.score=score;
+   }else if(activeTeam==='both'&&cells.length===2){
+    if(cells.every(points)){
+     [block.teamAScore,block.teamBScore]=cells;
+    }else if(cells.every(cell=>/\p{L}/u.test(cell))){
+     [block.teamA,block.teamB]=cells;
+    }
+   }else if(activeTeam==='both'&&/^\d{1,3}\s+\d{1,3}$/.test(line)){
+    [block.teamAScore,block.teamBScore]=line.split(/\s+/);
+   }else if(activeTeam&&activeTeam!=='both'){
+    if(points(line))block[activeTeam+'Score']=line;
+    else if(!block[activeTeam]&&/^\p{L}[\p{L}\p{M} .'/()&-]*$/u.test(line)&&!/^(?:live|paused|available|winner|final)$/i.test(line))block[activeTeam]=line;
+   }
+   if(block.teamA&&block.teamB&&(block.score||(block.teamAScore&&block.teamBScore)))finishBlock();
   }
   finishBlock();
   return rows;
@@ -213,6 +235,7 @@
    }
    const drafts=imageDrafts(data.text);
    showImageDrafts(drafts.map(draft=>({...draft,teamA:rosterTeamLabel(draft.teamA),teamB:rosterTeamLabel(draft.teamB)})));
+   imageTextPanel.open=!drafts.length;
    imageStatus.textContent=drafts.length?`${drafts.length} possible matches found. Review names and scores before adding.`:'No complete match rows detected. Use the image and recognized text to enter the result.';
 
   }catch{
@@ -229,7 +252,7 @@
   const request=++selection,file=fileInput.files[0];
   resetImage();pending=[];preview.innerHTML='';commit.disabled=true;
   if(!file){status.textContent='Choose a file to preview.';return;}
-  if(/\.(png|jpe?g|webp|bmp)$/i.test(file.name)){
+  if(/^image\/(png|jpeg|webp|bmp|x-ms-bmp)$/i.test(file.type)||/\.(png|jpe?g|webp|bmp)$/i.test(file.name)){
    status.textContent='Add each completed result to the preview, then select Add matches.';
    await readImage(file,request);
    return;
