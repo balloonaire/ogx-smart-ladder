@@ -472,6 +472,55 @@ $('pdfReportBtn').addEventListener('click',()=>{
  window.print();
 });
 window.addEventListener('afterprint',()=>document.body.classList.remove('printing-session-report'));
+function mergeRosterPlayers(keep,duplicate){
+ if(!keep||!duplicate||keep===duplicate)return 'Choose two different player records.';
+ if([keep,duplicate].some(p=>p.status==='playing')||
+    state.courts.some(match=>match?.teams.flat().some(id=>id===keep.id||id===duplicate.id))){
+  return 'Finish both players’ active matches before merging.';
+ }
+ const keepLabel=displayName(keep.id),duplicateLabel=displayName(duplicate.id);
+ const historyUpdates=[];
+ for(const result of state.history){
+  const teams=result.teamIds??result.teams.map(team=>team.map(name=>{
+   const candidates=state.players.filter(p=>displayName(p.id)===name);
+   return candidates.length===1?candidates[0].id:null;
+  }));
+  if(!result.teamIds&&keepLabel===duplicateLabel&&result.teams.flat().includes(duplicateLabel)){
+   return 'An older match lists this name without player IDs. Its records cannot be safely merged.';
+  }
+  if(!teams.flat().includes(duplicate.id))continue;
+  if(teams.flat().includes(keep.id))return 'These records appear in the same match. Check its player names before merging.';
+  historyUpdates.push([result,teams]);
+ }
+ if(!confirm(`Merge ${duplicate.name} into ${keep.name} and combine their recorded stats?`))return 'Merge cancelled.';
+ for(const stat of ['games','wins','losses','pointsFor','pointsAgainst','playedMs'])keep[stat]=(Number(keep[stat])||0)+(Number(duplicate[stat])||0);
+ if(!keep.gender)keep.gender=duplicate.gender||'';
+ keep.importAliases=[...new Set([...(keep.importAliases||[]),duplicate.name,...(duplicate.importAliases||[])])];
+ const mergedLabel=displayName(keep.id);
+ for(const [result,teams] of historyUpdates){
+  result.teams=result.teams.map((team,index)=>team.map((name,slot)=>teams[index][slot]===duplicate.id?mergedLabel:name));
+  const mapped=teams.map(team=>team.map(id=>id===duplicate.id?keep.id:id));
+  if(mapped.every(team=>team.every(Boolean)))result.teamIds=mapped;
+ }
+ unlinkFixed(duplicate);
+ state.players=state.players.filter(p=>p!==duplicate);
+ state.pendingPairs=state.pendingPairs.filter(pair=>!pair.ids.includes(duplicate.id));
+ state.lastPairs=state.lastPairs.filter(pair=>!pair.split('|').includes(duplicate.id));
+ save();render();
+ return `Merged into ${keep.name}. Leaderboard and match history updated.`;
+}
+$('mergePlayersForm').addEventListener('submit',event=>{
+ event.preventDefault();
+ $('mergePlayersStatus').textContent=mergeRosterPlayers(player($('mergeKeepPlayer').value),player($('mergeDuplicatePlayer').value));
+});
+function renderMergeOptions(ranked){
+ const options=ranked.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} · ${p.games??0} games · ${esc(p.id.slice(-6))}</option>`).join('');
+ for(const id of ['mergeKeepPlayer','mergeDuplicatePlayer']){
+  const select=$(id),selected=select.value;
+  select.innerHTML='<option value="">Choose player</option>'+options;
+  if(ranked.some(p=>p.id===selected))select.value=selected;
+ }
+}
 function render(){const s=state.settings;$('courtCount').value=String(state.courts.length);$('target').value=String(s.target);$('winBy').value=String(s.winBy);$('cap').value=String(s.cap);$('autoFill').checked=s.autoFill;$('topCourtEnabled').checked=s.topCourt;$('singlesEnabled').checked=Boolean(s.singles);$('quickWinEnabled').checked=Boolean(s.quickWin);$('liveReplacementEnabled').checked=s.liveReplacement!==false;$('socialBalanceEnabled').checked=Boolean(s.socialBalance);$('socialBalanceMethod').value=s.socialBalanceMethod||'balanced';$('socialFriendlyRules').checked=Boolean(s.socialFriendlyRules);$('socialAccessibility').checked=Boolean(s.socialAccessibility);$('socialBalanceControls').hidden=!socialPlay();$('socialBalanceOptions').hidden=!socialPlay()||!s.socialBalance;
  const singleChoices=$('singlesCourtChoices');
  if(singleChoices)singleChoices.innerHTML=state.courtNames.map((name,i)=>`<label class="single-court-choice"><input type="checkbox" data-single-court="${esc(name)}" ${s.singlesCourts.includes(name)&&s.singles?'checked':''} ${state.courts[i]?'disabled title="Court has a live match"':''} ${!s.singles?'disabled':''}> Court ${esc(name)} ${state.courts[i]?'· Live':''}</label>`).join('');$('scoringMethod').value=s.scoringMethod;
@@ -487,7 +536,7 @@ function render(){const s=state.settings;$('courtCount').value=String(state.cour
  filterRows();
  $('courts').innerHTML=state.courts.map((m,i)=>{if(!m)return `<article class="court ${i===0&&s.topCourt?'top-court':'standard-court'}"><div class="court-head"><b><span class="court-fruit" aria-hidden="true">${i===0&&s.topCourt?'◆':'◈'}</span>${esc(s.topCourt?rankName(i):`Court ${courtName(i)}`)}</b><span class="pill">Available</span></div><div class="empty">${singlesCourt(i)?'Singles · 1 vs 1':'Doubles · 2 vs 2'} · Next players are shown in the queue</div><button class="secondary" data-action="start" data-court="${i}">Start next match</button>${recentCourtMatches(i)}</article>`;
  return `<article class="court scoreboard-court ${i===0&&s.topCourt?'top-court':'standard-court'}"><div class="court-head"><b><span class="court-fruit" aria-hidden="true">${i===0&&s.topCourt?'◆':'◈'}</span>${esc(s.topCourt?rankName(i):`Court ${courtName(i)}`)}</b><span class="pill ${m.pausedAt?'paused':'live'}">${m.singles?'SINGLES · ':''}${m.overflow?'Overflow · ':''}${m.pausedAt?'Paused':'LIVE'}</span></div>${scoreboardMarkup(m,i)}${m.teams.map((team,t)=>`<div class="team team-${t===0?'a':'b'}"><div class="team-name">Team ${t?'B':'A'}<br><b>${esc(courtNames(team))}</b>${s.liveReplacement!==false?`<div class="live-player-slots">${team.map((id,slot)=>`<button class="small secondary live-replace" data-action="replace-live" data-court="${i}" data-team="${t}" data-slot="${slot}" aria-label="Replace ${esc(displayName(id))} during live match">↔ Replace ${esc(displayName(id))}</button>`).join('')}</div>`:''}${i===0&&s.topCourt&&!m.overflow?`<br><span class="muted">Top-court streak: ${Math.max(...team.map(id=>player(id)?.topStreak||0))+1}/2</span>`:''}<br><span class="muted">Timeouts: ${Math.min(3,Number(m.timeouts?.[t])||0)}</span></div><label class="score-entry"><span>Score</span><input class="score-input" type="number" inputmode="numeric" min="0" max="999" step="1" aria-label="Team ${t?'B':'A'} score on ${esc(rankName(i))}" data-manual-score data-court="${i}" data-team="${t}" value="${m.scores[t]}"></label><div><button class="small" data-action="score" data-court="${i}" data-team="${t}" data-delta="1" ${m.pausedAt?'disabled':''}>+1</button><br><button class="small secondary" data-action="score" data-court="${i}" data-team="${t}" data-delta="-1" ${m.pausedAt?'disabled':''}>−1</button></div></div><button class="small secondary" data-action="timeout" data-court="${i}" data-team="${t}" ${Number(m.timeouts?.[t])>=3?'disabled title="Maximum three timeouts recorded"':''}>Record Team ${t?'B':'A'} Timeout</button><span class="timeout-stars" aria-label="${Math.min(3,Number(m.timeouts?.[t])||0)} of 3 timeouts recorded">${'★'.repeat(Math.min(3,Math.max(0,Number(m.timeouts?.[t])||0)))}</span>${s.quickWin?`<button class="quick-win" data-action="declare-win" data-court="${i}" data-team="${t}" aria-label="Declare Team ${t?'B':'A'} winner without scores">🏆 WIN · Team ${t?'B':'A'}</button>`:''}`).join('')}${m.social&&!m.singles&&m.socialBalance&&s.socialFriendlyRules?`<div class="friendly-rule"><label>Friendly rally rule (all four players agree) <select data-friendly-rule="${i}" aria-label="Friendly rule for Court ${esc(courtName(i))}"><option value="" ${!m.friendlyRule?'selected':''}>Standard rules</option><option value="controlled" ${m.friendlyRule==='controlled'?'selected':''}>Controlled opening return</option><option value="overhead" ${m.friendlyRule==='overhead'?'selected':''}>Limit overhead attacks</option></select></label><small>House rule · optional · confirm with all players</small></div>`:''}${s.scoringMethod==='sideout'?`<div class="serve-controls">Serving: Team ${(m.servingTeam||0)===0?'A':'B'} · Server ${m.serverNumber||2} <button class="small secondary" data-action="switch-serve" data-court="${i}">Switch server / side-out</button></div>`:''}${finalScoreForm(i)}<p class="hint">${winningTeam(m)!==null?'Winning score reached — confirm result.':'Match in progress'}</p><div class="actions"><button class="secondary" data-action="pause" data-court="${i}">${m.pausedAt?'Resume':'Pause'}</button><button data-action="finish" data-court="${i}">Finish</button><button class="danger" data-action="cancel" data-court="${i}">Cancel</button></div>${recentCourtMatches(i)}</article>`}).join('');
- const ranked=rankedPlayers();$('leaderboard').innerHTML=ranked.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}${genderShort(p)?` <span class="gender-tag">${genderShort(p)}</span>`:''}</td><td>${p.wins}</td><td>${p.losses}</td><td data-played="${p.id}">${fmtPlayed(playedTime(p))}</td><td>${p.pointsFor-p.pointsAgainst>0?'+':''}${p.pointsFor-p.pointsAgainst}</td></tr>`).join('')||'<tr><td colspan="6">No results yet.</td></tr>';
+ const ranked=rankedPlayers();renderMergeOptions(ranked);$('leaderboard').innerHTML=ranked.map((p,i)=>`<tr><td>${i+1}</td><td><span class="leaderboard-player"><span>${esc(p.name)}</span>${genderShort(p)?`<span class="gender-tag">${genderShort(p)}</span>`:''}</span></td><td>${p.wins}</td><td>${p.losses}</td><td data-played="${p.id}">${fmtPlayed(playedTime(p))}</td><td>${p.pointsFor-p.pointsAgainst>0?'+':''}${p.pointsFor-p.pointsAgainst}</td></tr>`).join('')||'<tr><td colspan="6">No results yet.</td></tr>';
  $('history').innerHTML=state.history.map(h=>`<div class="history-item"><b>${esc(h.teams[0].join(' / '))}</b> ${h.resultOnly?'WIN ONLY':`${h.scores[0]}–${h.scores[1]}`} <b>${esc(h.teams[1].join(' / '))}</b><br><time>${h.endedAt?new Date(h.endedAt).toLocaleString():'Date unavailable'} · ${esc(h.court||'Court')} · Winner: Team ${h.winner?'B':'A'}</time>${h.note?`<p class="hint">${esc(h.note)}</p>`:''}${matchCorrectionForm(h)}</div>`).join('')||'<p class="muted">Completed matches will appear here.</p>';
 }
 $('addForm').addEventListener('submit',e=>{e.preventDefault();const name=$('playerName').value.trim(),gender=$('playerGender').value;if(!name)return;if(state.players.some(p=>p.name.toLowerCase()===name.toLowerCase())){alert('Name already registered.');return;}state.players.push({id:uid(),name,gender,attendance:'pending',status:'waiting',queuedAt:now(),targetCourt:null,topStreak:0,games:0,wins:0,losses:0,pointsFor:0,pointsAgainst:0,playedMs:0});$('playerName').value='';$('playerGender').value='';autoFill();save();render();});

@@ -455,3 +455,7 @@ footer{color:#9f95b1}
 
 #imageReviewForm .review-row-error{display:block;color:#ffd1bb;font-size:.8rem;min-width:7rem}
 #imageReviewForm .review-row-error:empty{display:none}
+
+.leaderboard-table td:nth-child(2){min-width:9rem;max-width:22rem;white-space:normal}
+.leaderboard-player{display:flex;align-items:baseline;gap:.35rem;flex-wrap:wrap}
+.leaderboard-player > span:first-child{min-width:0;overflow-wrap:anywhere}

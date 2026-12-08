@@ -1,6 +1,6 @@
 'use strict';
 (function(){
- const normalized=value=>String(value??'').trim().toLowerCase().replace(/\s+/g,' ');
+ const normalized=value=>String(value??'').normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
  const names=value=>String(value??'').split('/').map(name=>name.trim()).filter(Boolean);
  const scorePair=value=>{
   const found=/^(\d{1,3})\s*[-–—:]\s*(\d{1,3})$/.exec(String(value??'').trim());
@@ -84,7 +84,8 @@
   }finally{await document.destroy();}
  }
  function importKey(match){
-  const teamKey=match.teams.map((team,index)=>[team.map(name=>normalized(imagePlayer(name).name)).sort(),match.scores[index],match.winner===index]);
+  const roster=importRoster();
+  const teamKey=match.teams.map((team,index)=>[team.map(name=>playerKey(roster.get(playerKey(name))?.name||name)).sort(),match.scores[index],match.winner===index]);
   return JSON.stringify([normalized(match.court),Boolean(match.resultOnly),teamKey.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))]);
  }
  function newMatches(matches){
@@ -113,6 +114,7 @@
  }
  const genderLabels={female:'Female',male:'Male',f:'Female',m:'Male','non-binary':'Non-binary','prefer not to say':'Prefer not to say'};
  function imagePlayer(value){
+  value=String(value).trim();
   const match=/^(.*?)\s*[([](female|male|f|m|non-binary|prefer not to say)[)\]]$/i.exec(value);
   return match?{name:match[1].trim(),gender:genderLabels[normalized(match[2])]}:{name:value,gender:''};
  }
@@ -134,6 +136,15 @@
    matches.push({court,teamA,score,teamB,date,endedAt:time.getTime()});
   }
   return matches;
+ }
+ const playerKey=name=>normalized(imagePlayer(name).name);
+ function importRoster(){
+  const roster=new Map(state.players.map(p=>[playerKey(p.name),p]));
+  for(const p of state.players)for(const alias of p.importAliases||[]){
+   const key=playerKey(alias);
+   if(!roster.has(key))roster.set(key,p);
+  }
+  return roster;
  }
  function imageDrafts(text){
   const lines=text.split(/\r?\n/).map(value=>value.trim()).filter(Boolean);
@@ -198,7 +209,7 @@
  }
  function parseImageDraft(draft){
   const groups=[names(draft.teamA).map(imagePlayer),names(draft.teamB).map(imagePlayer)];
-  const roster=new Map(state.players.map(p=>[normalized(p.name),p]));
+  const roster=importRoster();
   const teams=groups.map(team=>team.map(p=>roster.get(normalized(p.name))?.name||p.name));
   const {matches}=parseTable([['Court','Team A','Team B','Final score','Date'],[draft.court,teams[0].join(' / '),teams[1].join(' / '),draft.score,draft.date]]);
   if(!matches.length)return null;
@@ -208,7 +219,7 @@
  function rosterTeamLabel(value){
   return names(value).map(raw=>{
    const detected=imagePlayer(raw);
-   const player=state.players.find(p=>normalized(p.name)===normalized(detected.name));
+   const player=importRoster().get(playerKey(detected.name));
    const gender=player?.gender||detected.gender;
    return `${player?.name||detected.name}${gender?` (${gender})`:''}`;
   }).join(' / ');
@@ -426,15 +437,16 @@
   else status.textContent+=' '+imageDraftIssue(draft);
  });
  function mergeMatches(matches){
-  const roster=new Map(state.players.map(p=>[normalized(p.name),p]));
-  const added=newMatches(matches).map(match=>{
-   const teamIds=match.teams.map((team,index)=>team.map((name,position)=>{
-    const gender=match.genders?.[index]?.[position]||'';
-    let p=roster.get(normalized(name));
+  const roster=importRoster();
+  const added=newMatches(matches).filter(match=>new Set(match.teams.flat().map(name=>playerKey(roster.get(playerKey(name))?.name||name))).size===match.teams.flat().length).map(match=>{
+   const teamIds=match.teams.map((team,index)=>team.map((raw,position)=>{
+    const {name,gender:label}=imagePlayer(raw);
+    const gender=match.genders?.[index]?.[position]||label;
+    let p=roster.get(playerKey(name));
     if(!p){
      p={id:uid(),name,gender,attendance:'pending',status:'waiting',queuedAt:now(),targetCourt:null,topStreak:0,games:0,wins:0,losses:0,pointsFor:0,pointsAgainst:0,playedMs:0};
      state.players.push(p);
-     roster.set(normalized(name),p);
+     roster.set(playerKey(name),p);
     }
     if(!p.gender&&gender)p.gender=gender;
     p.games++;
@@ -444,7 +456,7 @@
     p.pointsAgainst+=match.scores[1-index];
     return p.id;
    }));
-   return {...match,teamIds,id:uid(),note:'Imported past match'};
+   return {...match,teams:teamIds.map(team=>team.map(displayName)),teamIds,id:uid(),note:'Imported past match'};
   });
   state.history.push(...added);
   state.history.sort((a,b)=>(b.endedAt??0)-(a.endedAt??0));
